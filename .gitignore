@@ -1,1 +1,5 @@
 */.venv
+*/__pycache__
+src/agents/__pycache__
+src/agents/.venv
+src/agents/users.db

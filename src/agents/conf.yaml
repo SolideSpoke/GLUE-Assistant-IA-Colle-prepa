@@ -1,0 +1,6 @@
+model:
+    name: mistralai/ministral-3-3b
+    provider: lmstudio
+
+create_prompt:
+    exercices_ctxt_window: 10

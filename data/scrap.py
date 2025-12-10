@@ -24,16 +24,14 @@ class BeosPrepasScraper:
             response = self.session.get(url)
             soup = BeautifulSoup(response.text, 'html.parser')
             
-            print("🔍 Analyse du formulaire...")
+            print("Analyse du formulaire...")
             
-            # Trouver le formulaire
             forms = soup.find_all('form')
             for i, form in enumerate(forms):
-                print(f"\n📋 Formulaire {i+1}:")
+                print(f"\nFormulaire {i+1}:")
                 print(f"   Action: {form.get('action', 'N/A')}")
                 print(f"   Method: {form.get('method', 'GET').upper()}")
                 
-                # Lister tous les champs
                 inputs = form.find_all(['input', 'select', 'button'])
                 print(f"   Champs ({len(inputs)}):")
                 for inp in inputs:
@@ -45,7 +43,7 @@ class BeosPrepasScraper:
             return forms
             
         except Exception as e:
-            print(f"❌ Erreur: {e}")
+            print(f"Erreur: {e}")
             return []
     
     def get_all_exercise_ids_scroll(self):
@@ -74,12 +72,12 @@ class BeosPrepasScraper:
             return exercise_ids
             
         except Exception as e:
-            print(f"❌ Erreur: {e}")
+            print(f"Erreur: {e}")
             return []
     
     def get_all_exercise_ids_sequential(self, start_id=1, max_attempts=100):
         """Récupère les exercices en testant les IDs séquentiellement"""
-        print(f"\n🔢 Méthode séquentielle: Test des IDs d'exercices...")
+        print(f"\nMéthode séquentielle: Test des IDs d'exercices...")
         print(f"   (Recherche des exercices existants de {start_id} à {start_id + max_attempts})")
         
         exercise_ids = []
@@ -104,7 +102,7 @@ class BeosPrepasScraper:
                 else:
                     consecutive_failures += 1
                     if consecutive_failures % 10 == 0:
-                        print(f"⏩ Recherche... ({consecutive_failures} échecs consécutifs)")
+                        print(f"Recherche... ({consecutive_failures} échecs consécutifs)")
                 
                 current_id += 1
                 time.sleep(0.3)  # Pause courte
@@ -118,7 +116,7 @@ class BeosPrepasScraper:
     
     def find_max_exercise_id(self):
         """Trouve l'ID maximum en faisant une recherche dichotomique"""
-        print("\n🔍 Recherche de l'ID maximum...")
+        print("\nRecherche de l'ID maximum...")
         
         # Tester quelques IDs récents pour avoir une idée
         test_ids = [9000, 8900, 8800, 8700, 8600]
@@ -148,7 +146,7 @@ class BeosPrepasScraper:
         if start_id is None:
             start_id = self.find_max_exercise_id()
         
-        print(f"\n⬇️  Extraction en ordre inverse (de {start_id} à {min_id})...")
+        print(f"\nExtraction en ordre inverse (de {start_id} à {min_id})...")
         
         exercise_ids = []
         consecutive_failures = 0
@@ -169,7 +167,7 @@ class BeosPrepasScraper:
                     consecutive_failures = 0
                     
                     if len(exercise_ids) % 50 == 0:
-                        print(f"📊 {len(exercise_ids)} exercices trouvés (ID actuel: {current_id})")
+                        print(f"{len(exercise_ids)} exercices trouvés (ID actuel: {current_id})")
                 else:
                     consecutive_failures += 1
                 
@@ -180,7 +178,7 @@ class BeosPrepasScraper:
                 consecutive_failures += 1
                 current_id -= 1
         
-        print(f"\n✓ {len(exercise_ids)} exercices trouvés (de {start_id} à {current_id + 1})")
+        print(f"\n{len(exercise_ids)} exercices trouvés (de {start_id} à {current_id + 1})")
         return exercise_ids
     
     def clean_latex_text(self, text):
@@ -211,7 +209,6 @@ class BeosPrepasScraper:
                 'correction': ''
             }
             
-            # Métadonnées
             info_card = soup.find('div', class_='card')
             if info_card:
                 for p in info_card.find_all('p'):
@@ -232,7 +229,6 @@ class BeosPrepasScraper:
                         elif 'Mots-clés' in text:
                             exercise_data['mots_cles'] = value
             
-            # Contenu
             latex_div = soup.find('div', class_='latex')
             if latex_div:
                 current_section = None
@@ -264,7 +260,6 @@ class BeosPrepasScraper:
                 exercise_data['indications'] = '\n\n'.join(indications_parts)
                 exercise_data['commentaires'] = '\n\n'.join(commentaires_parts)
             
-            # Correction
             for card in soup.find_all('div', class_='card'):
                 h3 = card.find('h3')
                 if h3 and 'Correction' in h3.get_text():
@@ -284,7 +279,7 @@ class BeosPrepasScraper:
                             start_id=None, min_id=1):
         """Scrape tous les exercices avec méthode séquentielle"""
         print(f"{'='*70}")
-        print(f"🚀 EXTRACTION PAR IDs SÉQUENTIELS")
+        print(f"EXTRACTION PAR IDs SÉQUENTIELS")
         print(f"{'='*70}\n")
         
         # Analyser le formulaire (pour info)
@@ -301,7 +296,7 @@ class BeosPrepasScraper:
         print(f"{'='*70}\n")
         
         if not exercise_ids:
-            print("❌ Aucun exercice trouvé")
+            print("Aucun exercice trouvé")
             return []
         
         all_exercises = []
@@ -320,9 +315,9 @@ class BeosPrepasScraper:
                     exercises_by_subject[matiere] = []
                 exercises_by_subject[matiere].append(exercise_data)
                 
-                print(f"✓ [{matiere}]")
+                print(f"[{matiere}]")
             else:
-                print("✗")
+                print("echec")
             
             if i % save_frequency == 0:
                 if separate_files:
@@ -334,7 +329,7 @@ class BeosPrepasScraper:
                 elapsed = time.time() - start_time
                 avg_time = elapsed / i
                 remaining = (len(exercise_ids) - i) * avg_time
-                print(f"💾 Sauvegarde | ⏱️  {elapsed/60:.1f}min | ~{remaining/60:.1f}min restantes")
+                print(f"Sauvegarde | {elapsed/60:.1f}min | ~{remaining/60:.1f}min restantes")
         
         # Sauvegarde finale
         if separate_files:
@@ -349,14 +344,14 @@ class BeosPrepasScraper:
         
         total_time = time.time() - start_time
         print(f"\n{'='*70}")
-        print(f"✅ EXTRACTION TERMINÉE")
+        print(f"EXTRACTION TERMINÉE")
         print(f"{'='*70}")
-        print(f"📊 Statistiques par matière:")
+        print(f"Statistiques par matière:")
         for subject, exos in sorted(exercises_by_subject.items()):
             print(f"   - {subject}: {len(exos)} exercices")
-        print(f"\n📈 Total: {len(all_exercises)} exercices")
-        print(f"⏱️  Temps: {total_time/60:.1f} min ({total_time/3600:.1f}h)")
-        print(f"📁 Dossier: {output_dir}/")
+        print(f"\nTotal: {len(all_exercises)} exercices")
+        print(f"Temps: {total_time/60:.1f} min ({total_time/3600:.1f}h)")
+        print(f"Dossier: {output_dir}/")
         print(f"{'='*70}")
         
         return all_exercises
@@ -365,11 +360,10 @@ class BeosPrepasScraper:
 if __name__ == "__main__":
     scraper = BeosPrepasScraper()
     
-    # Extraction par IDs séquentiels (du plus récent au plus ancien)
     exercices = scraper.scrape_all_exercises(
         output_dir="exercices",
         save_frequency=2,
         separate_files=True,
-        start_id=None,  # None = détection automatique du dernier ID
-        min_id=1  # Aller jusqu'à l'ID 1
+        start_id=None,
+        min_id=1
     )
