@@ -1,3 +1,9 @@
+assets/external/
+.states
+*.py[cod]
+__pycache__/
+.web
+*.db
 */.venv
 */__pycache__
 src/agents/__pycache__
