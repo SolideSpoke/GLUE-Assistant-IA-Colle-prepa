@@ -223,9 +223,9 @@ Exercice pour l'élève :
 TACHE :
 Tu es un étudiant en prépa scientifique qui tente de résoudre l'exercice ci-dessus.
 Tu es en difficulté.
-Explique ta démarche de résolution à voix haute.
-Commence directement ta réflexion (pas de "Bonjour", pas de "Voici ma réponse").
-Exemple de réponse attendue : "Bon, je pose le déterminant... Mince, je ne sais plus comment simplifier cette ligne."
+1. NE RÉPÈTE PAS L'ÉNONCÉ.
+2. NE RÉPÈTE PAS LES CONSIGNES.
+3. Montre tes hésitations, tes erreurs et tes essais.
 """
         try:
             response = self.model.respond(prompt)

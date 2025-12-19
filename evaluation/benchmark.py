@@ -3,6 +3,7 @@ import os
 import csv
 import lmstudio as lms
 from datetime import datetime
+import yaml
 
 # --- CONFIGURATION CHEMINS ---
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -17,7 +18,24 @@ from models import User
 from memory import Memory
 from judge import JudgeAgent
 
+
+config_path = os.path.join(src_path, 'conf.yaml')
+with open(config_path, 'r') as f:
+    config = yaml.safe_load(f)
+
+# Récupère la valeur (3 si tu as mis 3 dans le yaml, sinon 0 par sécurité)
+CTXT_WINDOW = config.get('create_prompt', {}).get('exercices_ctxt_window', 3)
+print(f">>> Config chargée : Fenêtre de contexte = {CTXT_WINDOW}")
+
+MODEL_AGENT_ID = config.get('model', {}).get('name',"mistralai/ministral-3-3b")
+
+
 MODEL_ID = "mistralai/mistral-nemo-instruct-2407"
+
+SEUIL_SUCCES = 17.0        # Note pondérée sur 20 nécessaire
+POIDS_EXO = 0.4            # 40%
+POIDS_CORR = 0.4           # 40%
+POIDS_INDICE = 0.2         # 20%
 
 def run_benchmark(nb_iter=1):
     print(">>> DÉMARRAGE DU BENCHMARK  <<<")
@@ -25,6 +43,8 @@ def run_benchmark(nb_iter=1):
     try:
         model = lms.llm(MODEL_ID) 
         print(f">>> Modèle '{MODEL_ID}' connecté.")
+        model_agent = lms.llm(MODEL_AGENT_ID)
+        print(f">>> Modèle Agent '{MODEL_AGENT_ID}' connecté.")
     except Exception as e:
         print(f"Erreur connexion : {e}")
         return
@@ -32,16 +52,15 @@ def run_benchmark(nb_iter=1):
     user = User(id=999, username="Tester", level="MP", weaknesses={})
     memory = Memory(':memory:') 
     
-    creator = CreateAgent(user, memory, model)
-    corrector = CorrectionAgent(user, memory, model)
-    hinter = HintsAgent(user, memory, model)
+    creator = CreateAgent(user, memory, model_agent)
+    corrector = CorrectionAgent(user, memory, model_agent)
+    hinter = HintsAgent(user, memory, model_agent)
     
     # On initialise le juge avec de grosses limites pour le M3
     judge = JudgeAgent(model)
-
+    success_count = 0
     results = []
-    scenarios = [("Mathématiques", "Algèbre Linéaire")]
-
+    scenarios = [("Mathématiques", "Algèbre Linéaire"),("Mathématiques", "Analyse"),("Mathématiques", "Probabilités")]
     for i in range(nb_iter):
         subj, topic = scenarios[i % len(scenarios)]
         print(f"\n==================================================")
@@ -51,7 +70,7 @@ def run_benchmark(nb_iter=1):
         # A. Création
         print("1. Création de l'exercice...")
         try:
-            exo_text = creator.create_exercise(subj, topic, exercises_ctxt_window=0)
+            exo_text = creator.create_exercise(subj, topic, exercises_ctxt_window=CTXT_WINDOW)
             if not exo_text or len(exo_text) < 50:
                 print("ERREUR : Exercice vide généré.")
                 continue
@@ -69,8 +88,7 @@ def run_benchmark(nb_iter=1):
         
         # C. Indice
         print("3. Génération d'indice...")
-        hint_text = hinter.provide_hint(fake_context, exercises_ctxt_window=0)
-
+        hint_text = hinter.provide_hint(fake_context)
         # D. Jugement
         print("4. Délibération du Juge...")
         s_exo = judge.evaluate_exercise(exo_text, subj, topic)
@@ -101,6 +119,31 @@ def run_benchmark(nb_iter=1):
         print(f"       Critique    : \"{s_hint.get('critique')}\"")
         print("   -----------------------------------")
 
+
+        raw_exo = s_exo.get('note_totale', 0)
+        score_exo_20 = (raw_exo / 15) * 20
+        
+        # B. Conversion de la correction (Base 10 -> Base 20)
+        raw_corr = s_corr.get('score_total', 0)
+        score_corr_20 = (raw_corr / 10) * 20
+        
+        # C. Conversion de l'indice (Base 10 -> Base 20)
+        raw_hint = s_hint.get('score_total', 0)
+        score_hint_20 = (raw_hint / 10) * 20
+
+        # D. Moyenne Pondérée
+        moyenne_finale = (score_exo_20 * POIDS_EXO) + \
+                         (score_corr_20 * POIDS_CORR) + \
+                         (score_hint_20 * POIDS_INDICE)
+        
+        # E. Vérification Seuil
+        is_success = moyenne_finale >= SEUIL_SUCCES
+        if is_success: success_count += 1
+        
+        print(f"\n>>> NOTE FINALE PONDÉRÉE : {moyenne_finale:.2f}/20")
+        print(f">>> STATUT : {'SUCCÈS' if is_success else 'ÉCHEC'} (Seuil : {SEUIL_SUCCES}/20)")
+
+    
         # Ajout aux résultats pour le CSV
         results.append({
             "id": i+1,
@@ -122,7 +165,10 @@ def run_benchmark(nb_iter=1):
             "HINT_Avis": s_hint.get('critique'),
             # Data
             "student_msg": student_msg,
-            "full_exo": exo_text[:500] # On garde un bon bout pour relire si besoin
+            "full_exo": exo_text[:500], # On garde un bon bout pour relire si besoin
+
+            "NOTE_FINALE": moyenne_finale,
+            "STATUT": "SUCCÈS" if is_success else "ÉCHEC"
         })
 
     # Sauvegarde CSV
@@ -139,4 +185,4 @@ def run_benchmark(nb_iter=1):
         print("\n Aucun résultat.")
 
 if __name__ == "__main__":
-    run_benchmark(nb_iter=3)
+    run_benchmark(nb_iter=9)
