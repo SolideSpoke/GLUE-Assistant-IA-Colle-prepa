@@ -1,5 +1,9 @@
 from typing import List
-from models import User
+
+try:
+    from agents.models import User
+except Exception:  # pragma: no cover
+    from models import User
 
 
 def get_system_persona(user_level: str) -> str:
@@ -29,36 +33,23 @@ def _extract_relevant_weaknesses(user: User, subject: str = None, topic: str = N
                 relevant_weaknesses.extend(error_list)  
     return relevant_weaknesses
 
-import json
 import random
-import os
+
+try:
+    from agents.rag_exercises import retrieve_exercises
+except Exception:  # pragma: no cover
+    from rag_exercises import retrieve_exercises
 
 def get_relevant_exercises(subject: str, topic: str) -> List[dict]:
     """
     Extract relevant exercises from the JSON file based on subject and topic.
     """
-    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
-    file_path = os.path.join(base_dir, "data", "exercices", "tous_exercices.json")
-    
-    try:
-        with open(file_path, 'r', encoding='utf-8') as f:
-            exercises = json.load(f)
-    except FileNotFoundError:
-        print(f"Warning: Exercise file not found at {file_path}")
+    query = topic or subject or ""
+    if not query:
         return []
 
-    relevant = []
-    for ex in exercises:
-        if subject and ex.get('matiere') != subject:
-            continue
-        if topic:
-            keywords = ex.get('mots_cles', '')
-            if topic.lower() not in keywords.lower():
-                continue
-        
-        relevant.append(ex)
-        
-    return relevant
+    # Lightweight RAG retrieval across all subject files.
+    return retrieve_exercises(query=query, subject=subject, k=50)
 
 def get_exercise_prompt(user: User, subject: str = None, topic: str = None, exercices_ctxt_window: int = None) -> str:
     """

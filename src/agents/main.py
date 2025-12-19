@@ -1,9 +1,10 @@
 from memory import Memory
 from models import User
 from orchestrator import Orchestrator
-import lmstudio as lms
 import yaml
 import os
+
+from llm_client import build_llm_from_config
 
 def main():
     # Load Config
@@ -12,7 +13,7 @@ def main():
 
     db = Memory('users.db')
     model_name = config.get('model', {}).get('name', "mistralai/ministral-3-3b")
-    model = lms.llm(model_name)
+    model = build_llm_from_config(config)
     
     structured_weaknesses = {}
     
@@ -39,7 +40,7 @@ def test():
         config = yaml.safe_load(f)
 
     db = Memory('users.db')
-    model = lms.llm("mistralai/ministral-3-3b")
+    model = build_llm_from_config(config)
     
     db.add_user("Alice", "MP")
     

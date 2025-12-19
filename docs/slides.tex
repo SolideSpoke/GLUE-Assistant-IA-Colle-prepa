@@ -1,0 +1,454 @@
+\documentclass[aspectratio=169]{beamer}
+
+% === THEME ===
+\usetheme{Madrid}
+\usecolortheme{whale}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+
+% === PACKAGES ===
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{listings}
+\usetikzlibrary{shapes,arrows,positioning,fit}
+
+% === CODE STYLE ===
+\lstset{
+    basicstyle=\ttfamily\scriptsize,
+    keywordstyle=\color{blue},
+    breaklines=true,
+    frame=single,
+    showstringspaces=false
+}
+
+% === TITLE ===
+\title{Assistant de Colles CPGE}
+\subtitle{Systeme Multi-Agent avec Motifs de Conception Agentiques}
+\author{
+    Alexis Le Trung \and Aniss Outaleb \and Khatir Youyou \and Yahya Ahachim
+}
+\institute{M2 - Projet Agentification}
+\date{Decembre 2025}
+
+\begin{document}
+
+% ============================================================================
+% TITLE SLIDE
+% ============================================================================
+\begin{frame}
+\titlepage
+\end{frame}
+
+% ============================================================================
+% OUTLINE
+% ============================================================================
+\begin{frame}{Plan}
+\tableofcontents
+\end{frame}
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+\begin{frame}{Contexte}
+\begin{columns}
+\column{0.6\textwidth}
+\textbf{Les colles en CPGE}
+\begin{itemize}
+    \item Entrainement oral individuel
+    \item Consolidation des connaissances
+    \item Preparation aux concours
+\end{itemize}
+
+\vspace{1em}
+\textbf{Probleme}
+\begin{itemize}
+    \item Disponibilite limitee des enseignants
+    \item Besoin d'entrainement personnalise
+\end{itemize}
+
+\column{0.4\textwidth}
+\centering
+% Placeholder pour image
+\fbox{\parbox{0.7\textwidth}{\centering\vspace{1cm}\textit{Image}\vspace{1cm}}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Objectifs du projet}
+\textbf{Developper un assistant intelligent capable de :}
+
+\begin{enumerate}
+    \item \textbf{Generer} des exercices adaptes au niveau et aux faiblesses
+    \item \textbf{Fournir} des indices progressifs sans reveler la solution
+    \item \textbf{Corriger} les reponses de maniere pedagogique
+    \item \textbf{Maintenir} un profil de competences evolutif
+\end{enumerate}
+
+\vspace{1em}
+\textbf{Motifs de conception choisis :}
+\begin{itemize}
+    \item[$\checkmark$] Reflexion
+    \item[$\checkmark$] Module de memoire
+    \item[$\checkmark$] Multi-agent avec communication
+\end{itemize}
+\end{frame}
+
+% ============================================================================
+\section{Architecture}
+% ============================================================================
+
+\begin{frame}{Architecture Multi-Agent}
+\centering
+\begin{tikzpicture}[
+    scale=0.8,
+    transform shape,
+    node distance=1.2cm,
+    agent/.style={rectangle, draw=blue!60, fill=blue!10, thick, minimum width=2cm, minimum height=0.8cm, rounded corners, font=\small},
+    evaluator/.style={rectangle, draw=purple!60, fill=purple!10, thick, minimum width=2cm, minimum height=0.8cm, rounded corners, font=\small},
+    memory/.style={cylinder, draw=green!60, fill=green!10, thick, minimum width=1.5cm, minimum height=1cm, shape border rotate=90, aspect=0.3, font=\small},
+    llm/.style={rectangle, draw=orange!60, fill=orange!10, thick, minimum width=1.5cm, minimum height=0.6cm, rounded corners, font=\small},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% Nodes
+\node[agent] (orch) {Orchestrator};
+\node[agent, below left=1.5cm and 1.5cm of orch] (create) {CreateAgent};
+\node[agent, below=1.5cm of orch] (correct) {CorrectionAgent};
+\node[agent, below right=1.5cm and 1.5cm of orch] (hints) {HintsAgent};
+\node[memory, right=3cm of orch] (memory) {Memory};
+\node[llm, above=1cm of orch] (llm) {TrackedLLM};
+\node[evaluator, below=1.2cm of correct] (judge) {LLM-as-Judge};
+
+% User
+\node[above=0.8cm of llm, font=\bfseries] (user) {Utilisateur};
+
+% Arrows
+\draw[arrow] (user) -- (llm);
+\draw[arrow] (llm) -- (orch);
+\draw[arrow] (orch) -- (create);
+\draw[arrow] (orch) -- (correct);
+\draw[arrow] (orch) -- (hints);
+\draw[arrow, dashed, red!60, thick] (hints) -- node[above, font=\scriptsize, text=red!60] {consulte} (correct);
+\draw[arrow, dashed, purple!60, thick] (correct) -- node[right, font=\scriptsize, text=purple!60] {evalue} (judge);
+\draw[arrow, <->] (orch) -- (memory);
+\draw[arrow, <->] (correct.east) -- ++(0.3,0) |- (memory.south);
+
+\end{tikzpicture}
+
+\vspace{0.3em}
+{\small \textcolor{red!60}{\textbf{---}} Inter-agents \quad \textcolor{purple!60}{\textbf{---}} Evaluation}
+\end{frame}
+
+\begin{frame}{Composants principaux}
+\begin{columns}
+\column{0.5\textwidth}
+\textbf{Orchestrator}
+\begin{itemize}
+    \item Point d'entree
+    \item Classification d'intent
+    \item Routage vers agents
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{CreateAgent}
+\begin{itemize}
+    \item Generation d'exercices
+    \item Utilisation du RAG
+    \item Adaptation au niveau
+\end{itemize}
+
+\column{0.5\textwidth}
+\textbf{CorrectionAgent}
+\begin{itemize}
+    \item Evaluation des reponses
+    \item Identification des faiblesses
+    \item Mise a jour memoire
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{HintsAgent}
+\begin{itemize}
+    \item Indices progressifs
+    \item \textbf{Consulte CorrectionAgent}
+    \item Indices contextualises
+\end{itemize}
+\end{columns}
+\end{frame}
+
+% ============================================================================
+\section{Motifs de Conception}
+% ============================================================================
+
+\begin{frame}{Motif 1 : Reflexion}
+\textbf{Principe :} Generer exercice + correction ensemble pour garantir la coherence
+
+\vspace{1em}
+\begin{columns}
+\column{0.5\textwidth}
+\textbf{Sans reflexion}
+\begin{enumerate}
+    \item Genere exercice
+    \item Plus tard : genere correction
+    \item Risque d'incoherence
+\end{enumerate}
+
+\column{0.5\textwidth}
+\textbf{Avec reflexion}
+\begin{enumerate}
+    \item Genere exercice
+    \item Genere correction immediatement
+    \item Boucle de validation
+    \item Coherence garantie
+\end{enumerate}
+\end{columns}
+
+\vspace{1em}
+\textbf{Configuration :} \texttt{reflexion.enabled: true/false}
+\end{frame}
+
+\begin{frame}[fragile]{Motif 2 : Module de Memoire}
+\textbf{Principe :} Persistance du profil utilisateur et des faiblesses
+
+\vspace{0.5em}
+\begin{columns}
+\column{0.5\textwidth}
+\textbf{Tables SQLite}
+\begin{itemize}
+    \item \texttt{users} : profil etudiant
+    \item \texttt{weaknesses} : lacunes identifiees
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{Fonctionnalites}
+\begin{itemize}
+    \item Ajout de faiblesses
+    \item Suppression quand maitrise
+    \item Filtrage par matiere/theme
+\end{itemize}
+
+\column{0.5\textwidth}
+\textbf{Impact}
+\begin{itemize}
+    \item Exercices adaptes
+    \item Pas de repetition dans prompts
+    \item Suivi de progression
+\end{itemize}
+
+\vspace{0.5em}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+# Exemple de faiblesse
+{
+  "subject": "Mathematiques",
+  "topic": "Series",
+  "description": "Convergence"
+}
+\end{lstlisting}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Motif 3 : Multi-Agent avec Communication}
+\textbf{Principe :} Agents specialises qui collaborent
+
+\vspace{1em}
+\textbf{Communication HintsAgent $\rightarrow$ CorrectionAgent}
+
+\begin{enumerate}
+    \item Etudiant demande un indice
+    \item HintsAgent consulte CorrectionAgent
+    \item CorrectionAgent analyse :
+    \begin{itemize}
+        \item Points de blocage
+        \item Faiblesses pertinentes
+        \item Suggestion de focus
+    \end{itemize}
+    \item HintsAgent genere un indice \textbf{cible}
+\end{enumerate}
+
+\vspace{0.5em}
+\textbf{Avantage :} Indices personnalises bases sur l'analyse de l'agent de correction
+\end{frame}
+
+% ============================================================================
+\section{Suivi des Couts}
+% ============================================================================
+
+\begin{frame}{Instrumentation des couts}
+\textbf{TrackedLLM} : Wrapper qui log chaque appel
+
+\vspace{0.5em}
+\begin{columns}
+\column{0.5\textwidth}
+\textbf{Donnees collectees}
+\begin{itemize}
+    \item \texttt{timestamp}
+    \item \texttt{scenario\_id}
+    \item \texttt{call\_id}
+    \item \texttt{model}
+    \item \texttt{prompt\_tokens}
+    \item \texttt{completion\_tokens}
+    \item \texttt{latency\_ms}
+    \item \texttt{status}
+\end{itemize}
+
+\column{0.5\textwidth}
+\textbf{Outils}
+\begin{itemize}
+    \item \texttt{tiktoken} pour le comptage
+    \item Export CSV automatique
+    \item Notebook d'analyse
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{Fichier :} \texttt{logs/costs.csv}
+\end{columns}
+\end{frame}
+
+% ============================================================================
+\section{Resultats}
+% ============================================================================
+
+\begin{frame}{Statistiques globales}
+\begin{table}
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Metrique} & \textbf{Valeur} \\
+\midrule
+Nombre total d'appels & \textit{[A MESURER]} \\
+Tokens totaux & \textit{[A MESURER]} \\
+Latence moyenne (ms) & \textit{[A MESURER]} \\
+Taux de succes API & \textit{[A MESURER]} \\
+Taux de succes Judge & \textit{[A MESURER]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\vspace{1em}
+\textit{Resultats a completer apres les tests d'evaluation complets}
+\end{frame}
+
+\begin{frame}{Distribution des tokens}
+\begin{columns}
+\column{0.5\textwidth}
+\centering
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.5cm}\textit{[Figure: Tokens par agent]}\vspace{1.5cm}}}
+
+\column{0.5\textwidth}
+\centering
+\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.5cm}\textit{[Figure: Distribution latence]}\vspace{1.5cm}}}
+\end{columns}
+
+\vspace{1em}
+\textit{Figures generees par le notebook d'analyse}
+\end{frame}
+
+\begin{frame}{Comparaison des variantes}
+\begin{table}
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Configuration} & \textbf{Tokens} & \textbf{Latence} & \textbf{Succes} \\
+\midrule
+Standard & \textit{[...]} & \textit{[...]} & \textit{[...]} \\
+Reflexion & \textit{[...]} & \textit{[...]} & \textit{[...]} \\
+Judge only & \textit{[...]} & \textit{[...]} & \textit{[...]} \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des modes}
+\end{table}
+
+\vspace{1em}
+\textbf{Observations :}
+\begin{itemize}
+    \item \textit{[A completer]}
+\end{itemize}
+\end{frame}
+
+% ============================================================================
+\section{Conclusion}
+% ============================================================================
+
+\begin{frame}{Bilan}
+\textbf{Ce que nous avons realise :}
+\begin{itemize}
+    \item[$\checkmark$] Architecture multi-agent fonctionnelle
+    \item[$\checkmark$] 3 motifs de conception integres
+    \item[$\checkmark$] Communication inter-agents
+    \item[$\checkmark$] Suivi rigoureux des couts
+    \item[$\checkmark$] Support multi-backend (LMStudio, Ollama, HuggingFace)
+\end{itemize}
+
+\vspace{1em}
+\textbf{Limitations :}
+\begin{itemize}
+    \item Classification d'intent parfois instable
+    \item Cout additionnel de la communication inter-agents
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Perspectives}
+\textbf{Ameliorations futures :}
+\begin{enumerate}
+    \item Agent de planification pour sessions longues
+    \item Mecanismes de retry/fallback avances
+    \item Interface web (Streamlit)
+    \item Evaluation avec vrais etudiants CPGE
+\end{enumerate}
+
+\vspace{1em}
+\textbf{Merci de votre attention !}
+
+\vspace{0.5em}
+\centering
+\textit{Questions ?}
+\end{frame}
+
+% ============================================================================
+% BACKUP SLIDES
+% ============================================================================
+\appendix
+
+\begin{frame}[fragile]{Backup : Structure du projet}
+\begin{lstlisting}[basicstyle=\ttfamily\tiny]
+glue/
+|-- src/
+|   |-- agents/
+|   |   |-- orchestrator.py
+|   |   |-- create.py
+|   |   |-- correction.py
+|   |   |-- hints.py
+|   |   |-- memory.py
+|   |   |-- llm_client.py
+|   |-- test_*.py
+|-- analysis/
+|   |-- cost_performance_analysis.ipynb
+|-- evaluation/
+|   |-- llm_judge.py
+|-- logs/
+|   |-- costs.csv
+\end{lstlisting}
+\end{frame}
+
+\begin{frame}[fragile]{Backup : Configuration}
+\begin{lstlisting}
+model:
+    name: meta-llama/Llama-3.2-1B-Instruct
+    inference_library: huggingface
+
+reflexion:
+    enabled: false
+    max_iters: 3
+
+correction:
+    judge_only: false
+
+create_prompt:
+    exercices_ctxt_window: 10
+\end{lstlisting}
+\end{frame}
+
+\end{document}
