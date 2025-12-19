@@ -1,6 +1,23 @@
 model:
     name: mistralai/ministral-3-3b
-    provider: lmstudio
+    # Choose the inference library/transport layer
+    # Supported: lmstudio, ollama, huggingface
+    inference_library: lmstudio
+
+    # Optional per-library config
+    inference:
+        # For ollama: base_url: http://localhost:11434
+        # For huggingface: set env var HF_API_TOKEN (recommended)
+        timeout: 120
 
 create_prompt:
     exercices_ctxt_window: 10
+
+reflexion:
+    enabled: false
+    max_iters: 3
+
+correction:
+    # If true, the correction agent judges the user's solution without generating a model correction.
+    # If false (default), a correction is generated (either via reflexion or on-demand) before evaluating.
+    judge_only: false
