@@ -1,0 +1,478 @@
+\documentclass[12pt,a4paper]{article}
+
+% === PACKAGES ===
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning,fit,backgrounds}
+
+\geometry{margin=2.5cm}
+
+% === CODE LISTING STYLE ===
+\lstset{
+    basicstyle=\ttfamily\small,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{orange},
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny\color{gray}
+}
+
+% === TITLE ===
+\title{%
+    \textbf{Assistant de Colles CPGE} \\[0.5em]
+    \large Système Multi-Agent avec Patrons de de Conception Agentiques
+}
+\author{
+    % TODO: Ajouter les noms des membres du groupe
+    Alexis Le Trung \and Aniss Outaleb \and Khatir Youyou \and Yahya Ahachim
+}
+\date{20 Décembre 2025}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Ce rapport présente la conception et l'implémentation d'un assistant de colles pour étudiants en Classes Préparatoires aux Grandes Écoles (CPGE). Le système utilise une architecture multi-agent intégrant trois motifs de conception agentiques : la \textbf{réflexion}, le \textbf{module de mémoire}, et l'\textbf{approche multi-agent} avec communication inter-agents. Nous détaillons l'architecture du système, les choix d'implémentation, et présentons une analyse quantitative des coûts en tokens et des performances.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+\subsection{Contexte}
+Les colles (ou khôlles) constituent un élément central de la formation en CPGE, permettant aux étudiants de s'entraîner à l'oral et de consolider leurs connaissances. Cependant, la disponibilité des enseignants pour ces séances d'entraînement individualisées reste limitée.
+
+\subsection{Objectifs du projet}
+Notre projet vise à développer un assistant intelligent capable de :
+\begin{itemize}
+    \item Générer des exercices adaptés au niveau et aux faiblesses de l'étudiant
+    \item Fournir des indices progressifs sans révéler la solution
+    \item Corriger les réponses des étudiants de manière pédagogique
+    \item Maintenir un profil de compétences évolutif pour chaque étudiant
+\end{itemize}
+
+\subsection{Motifs de conception choisis}
+Nous avons intégré trois motifs de conception agentiques :
+\begin{enumerate}
+    \item \textbf{Réflexion} : Génération simultanée de l'exercice et de sa correction pour garantir la cohérence
+    \item \textbf{Module de mémoire} : Persistance des profils utilisateurs et des faiblesses identifiées
+    \item \textbf{Multi-agent} : Orchestration de plusieurs agents spécialisés avec communication inter-agents
+\end{enumerate}
+
+% ============================================================================
+\section{Architecture du Système}
+% ============================================================================
+
+\subsection{Vue d'ensemble}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    node distance=1.8cm and 2.5cm,
+    agent/.style={rectangle, draw=blue!60, fill=blue!10, thick, minimum width=2.8cm, minimum height=1cm, rounded corners, align=center},
+    evaluator/.style={rectangle, draw=purple!60, fill=purple!10, thick, minimum width=2.8cm, minimum height=1cm, rounded corners, align=center},
+    memory/.style={cylinder, draw=green!60, fill=green!10, thick, minimum width=2cm, minimum height=1.2cm, shape border rotate=90, aspect=0.25, align=center},
+    llm/.style={rectangle, draw=orange!60, fill=orange!10, thick, minimum width=2.2cm, minimum height=1cm, rounded corners, align=center},
+    user/.style={rectangle, draw=gray!60, fill=gray!10, thick, minimum width=2cm, minimum height=0.8cm, rounded corners},
+    arrow/.style={->, thick, >=stealth},
+    every node/.style={font=\small}
+]
+
+% Row 1: User
+\node[user] (user) {\textbf{Utilisateur}};
+
+% Row 2: LLM Backend
+\node[llm, below=1.2cm of user] (llm) {TrackedLLM};
+
+% Row 3: Orchestrator
+\node[agent, below=1.2cm of llm] (orch) {Orchestrator};
+
+% Row 4: Agents (side by side)
+\node[agent, below left=1.5cm and 2cm of orch] (create) {CreateAgent};
+\node[agent, below=1.5cm of orch] (correct) {CorrectionAgent};
+\node[agent, below right=1.5cm and 2cm of orch] (hints) {HintsAgent};
+
+% Memory (right side)
+\node[memory, right=3.5cm of orch] (memory) {Memory};
+\node[below=0.1cm of memory, font=\scriptsize] {(SQLite)};
+
+% LLM-as-a-Judge (below CorrectionAgent)
+\node[evaluator, below=1.5cm of correct] (judge) {LLM-as-a-Judge};
+
+% Arrows: User <-> System
+\draw[arrow, <->] (user) -- (llm);
+\draw[arrow, <->] (llm) -- (orch);
+
+% Arrows: Orchestrator -> Agents
+\draw[arrow] (orch) -- (create);
+\draw[arrow] (orch) -- (correct);
+\draw[arrow] (orch) -- (hints);
+
+% Arrows: Agents -> LLM (via Orchestrator level, bent)
+\draw[arrow, bend left=20] (create.north) to (llm.west);
+\draw[arrow] (correct.north) -- ++(0, 0.5) -| (llm.south);
+\draw[arrow, bend right=20] (hints.north) to (llm.east);
+
+% Memory connections
+\draw[arrow, <->] (orch) -- (memory);
+\draw[arrow, <->] (correct.east) -- ++(0.5, 0) |- (memory.south);
+
+% Inter-agent communication (dashed red)
+\draw[arrow, dashed, red!70, thick] (hints.west) -- node[above, font=\scriptsize, text=red!70] {consulte} (correct.east);
+
+% CorrectionAgent -> Judge
+\draw[arrow, dashed, purple!70, thick] (correct) -- node[right, font=\scriptsize, text=purple!70] {évalue} (judge);
+
+% Legend
+\node[below=0.5cm of judge, font=\footnotesize, align=left] {
+    \textcolor{red!70}{- - -} Communication inter-agents \\
+    \textcolor{purple!70}{- - -} Évaluation LLM-as-a-Judge
+};
+
+\end{tikzpicture}
+\caption{Architecture multi-agent du système avec LLM-as-a-Judge}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Description des composants}
+
+\subsubsection{Orchestrator}
+L'orchestrateur est le point d'entrée principal. Il analyse l'intention de l'utilisateur (CREATE, CORRECT, HINTS, CHITCHAT) et route la requête vers l'agent approprié.
+
+\subsubsection{CreateAgent}
+Agent spécialisé dans la génération d'exercices. Utilise le RAG (Retrieval-Augmented Generation) pour s'inspirer d'exercices existants et adapte la difficulté aux faiblesses de l'utilisateur.
+
+\subsubsection{CorrectionAgent}
+Agent de correction qui :
+\begin{itemize}
+    \item Évalue les réponses des étudiants
+    \item Identifie les nouvelles faiblesses
+    \item Reconnaît les concepts maîtrisés
+    \item Met à jour le module de mémoire
+\end{itemize}
+
+\subsubsection{HintsAgent}
+Agent fournissant des indices progressifs. \textbf{Communique avec CorrectionAgent} pour obtenir une analyse des points de blocage et adapter ses indices.
+
+\subsubsection{TrackedLLM}
+Wrapper autour des clients LLM (LMStudio, Ollama, HuggingFace) qui :
+\begin{itemize}
+    \item Compte les tokens avec \texttt{tiktoken}
+    \item Log tous les appels dans \texttt{costs.csv}
+    \item Mesure la latence
+\end{itemize}
+
+% ============================================================================
+\section{Motifs de Conception Agentiques}
+% ============================================================================
+
+\subsection{Motif de Réflexion}
+
+\subsubsection{Rôle dans l'architecture}
+Le motif de réflexion garantit la cohérence entre l'exercice généré et sa correction. Au lieu de générer l'exercice puis la correction séparément, le mode réflexion les génère ensemble avec une boucle de révision.
+
+\subsubsection{Implémentation}
+\begin{lstlisting}[language=Python, caption=Mode réflexion dans l'orchestrateur]
+def _create_exercise_reflexive(self, subject, topic, ctxt_window):
+    max_iters = self.config.get("reflexion", {}).get("max_iters", 3)
+    
+    for iteration in range(max_iters):
+        # 1. Generer l'enonce
+        enonce = self.create_agent.create_exercise(subject, topic)
+        
+        # 2. Generer la correction
+        exercise_data = {"enonce": enonce, "subject": subject, "topic": topic}
+        correction = self.correction_agent.generate_correction(exercise_data)
+        
+        # 3. Validation (optionnelle)
+        # Si critique negative, on regenere
+        
+    return enonce, correction
+\end{lstlisting}
+
+\subsubsection{Mesure d'impact}
+% TODO: Compléter avec les résultats des tests comparatifs
+\begin{table}[H]
+\centering
+\begin{tabular}{lccc}
+\toprule
+\textbf{Configuration} & \textbf{Tokens moyens} & \textbf{Latence (s)} & \textbf{Cohérence} \\
+\midrule
+Sans réflexion & \textit{[À MESURER]} & \textit{[À MESURER]} & \textit{[À MESURER]} \\
+Avec réflexion & \textit{[À MESURER]} & \textit{[À MESURER]} & \textit{[À MESURER]} \\
+\bottomrule
+\end{tabular}
+\caption{Comparaison des modes avec et sans réflexion}
+\label{tab:reflexion}
+\end{table}
+
+\subsection{Module de Mémoire}
+
+\subsubsection{Rôle dans l'architecture}
+Le module de mémoire permet de :
+\begin{itemize}
+    \item Persister les profils utilisateurs (nom, niveau)
+    \item Stocker les faiblesses identifiées par matière/thème
+    \item Supprimer les faiblesses quand un concept est maîtrisé
+\end{itemize}
+
+\subsubsection{Implémentation}
+Base de données SQLite avec deux tables principales :
+\begin{itemize}
+    \item \texttt{users} : id, name, level, created\_at
+    \item \texttt{weaknesses} : id, user\_id, subject, topic, weaknesses
+\end{itemize}
+
+\subsubsection{Mesure d'impact}
+Le module de mémoire permet d'adapter les exercices aux faiblesses de l'étudiant et d'éviter la répétition d'informations dans les prompts.
+
+% TODO: Compléter avec métriques
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Métrique} & \textbf{Sans mémoire} & \textbf{Avec mémoire} \\
+\midrule
+Pertinence des exercices & \textit{[À MESURER]} & \textit{[À MESURER]} \\
+Tokens par session & \textit{[À MESURER]} & \textit{[À MESURER]} \\
+\bottomrule
+\end{tabular}
+\caption{Impact du module de mémoire}
+\label{tab:memory}
+\end{table}
+
+\subsection{Approche Multi-Agent avec Communication}
+
+\subsubsection{Rôle dans l'architecture}
+L'approche multi-agent répartit les responsabilités entre agents spécialisés. La \textbf{communication inter-agents} permet une collaboration effective.
+
+\subsubsection{Communication HintsAgent $\leftrightarrow$ CorrectionAgent}
+Quand un étudiant demande un indice, HintsAgent peut consulter CorrectionAgent pour :
+\begin{enumerate}
+    \item Analyser la tentative partielle de l'étudiant
+    \item Identifier les points de blocage
+    \item Récupérer les faiblesses pertinentes
+    \item Suggérer un focus pour l'indice
+\end{enumerate}
+
+\begin{lstlisting}[language=Python, caption=Communication inter-agents]
+# Dans HintsAgent.provide_hint()
+if self._correction_agent is not None:
+    correction_insights = self._correction_agent.analyze_student_attempt(
+        exercise_context,
+        student_partial_answer
+    )
+    # Utiliser les insights pour un indice cible
+\end{lstlisting}
+
+\subsubsection{Mesure d'impact}
+% TODO: Compléter avec résultats
+\begin{table}[H]
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Métrique} & \textbf{Sans communication} & \textbf{Avec communication} \\
+\midrule
+Pertinence des indices & \textit{[À MESURER]} & \textit{[À MESURER]} \\
+Tokens supplémentaires & N/A & \textit{[À MESURER]} \\
+\bottomrule
+\end{tabular}
+\caption{Impact de la communication inter-agents}
+\label{tab:multiagent}
+\end{table}
+
+% ============================================================================
+\section{Protocole d'Évaluation}
+% ============================================================================
+
+\subsection{Métriques définies}
+
+\begin{enumerate}
+    \item \textbf{Taux de succès} : Pourcentage de réponses jugées correctes par le LLM-as-a-Judge
+    \item \textbf{Latence moyenne} : Temps de traitement par requête (en secondes)
+    \item \textbf{Tokens par scénario} : Nombre total de tokens consommés par interaction
+    \item \textbf{Ratio tokens/succès} : Efficacité en tokens par réponse correcte
+    \item \textbf{Robustesse} : Taux d'erreurs API et de retries nécessaires
+\end{enumerate}
+
+\subsection{Scénarios de test}
+Les scénarios de test sont définis dans les fichiers \texttt{src/test\_*.py} et couvrent :
+\begin{itemize}
+    \item Création d'exercices (avec/sans réflexion)
+    \item Correction de réponses (mode standard et judge\_only)
+    \item Demande d'indices (avec/sans communication inter-agents)
+    \item Conversations multi-tours
+\end{itemize}
+
+\subsection{LLM-as-a-Judge}
+% TODO: Décrire le module d'évaluation quand il sera intégré
+Le module \texttt{evaluation/llm\_judge.py} évalue la qualité des réponses selon :
+\begin{itemize}
+    \item \textbf{CREATE} : Pertinence, difficulté adaptée, formulation claire
+    \item \textbf{CORRECT} : Justesse, pédagogie, identification des erreurs
+    \item \textbf{HINTS} : Progressivité, utilité, non-révélation de la solution
+\end{itemize}
+
+% ============================================================================
+\section{Suivi des Coûts en Tokens}
+% ============================================================================
+
+\subsection{Instrumentation}
+Chaque appel LLM est loggé dans \texttt{logs/costs.csv} avec les champs :
+\begin{itemize}
+    \item \texttt{timestamp} : Horodatage ISO 8601
+    \item \texttt{scenario\_id} : Identifiant du scénario
+    \item \texttt{call\_id} : UUID unique de l'appel
+    \item \texttt{model} : Nom du modèle utilisé
+    \item \texttt{endpoint} : Backend (lmstudio, ollama, huggingface)
+    \item \texttt{prompt\_tokens}, \texttt{completion\_tokens}, \texttt{total\_tokens}
+    \item \texttt{latency\_ms} : Temps de réponse
+    \item \texttt{status} : success ou error:TypeErreur
+    \item \texttt{notes} : Contexte (nom de l'agent)
+\end{itemize}
+
+\subsection{Comptage des tokens}
+Le comptage utilise la bibliothèque \texttt{tiktoken} avec l'encodage \texttt{cl100k\_base} comme fallback.
+
+% ============================================================================
+\section{Résultats}
+% ============================================================================
+
+% TODO: Cette section sera complétée avec les vrais résultats
+
+\subsection{Statistiques globales}
+% Placeholder - à remplir avec les vrais chiffres
+\begin{table}[H]
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Métrique} & \textbf{Valeur} \\
+\midrule
+Nombre total d'appels & \textit{[À MESURER]} \\
+Tokens totaux consommés & \textit{[À MESURER]} \\
+Latence moyenne (ms) & \textit{[À MESURER]} \\
+Taux de succès API (\%) & \textit{[À MESURER]} \\
+Taux de succès Judge (\%) & \textit{[À MESURER]} \\
+\bottomrule
+\end{tabular}
+\caption{Statistiques globales}
+\label{tab:stats}
+\end{table}
+
+\subsection{Distribution des tokens par agent}
+% TODO: Insérer la figure générée par le notebook
+\begin{figure}[H]
+\centering
+% \includegraphics[width=0.8\textwidth]{../logs/tokens_by_agent.png}
+\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}\textit{[Figure: Distribution des tokens par agent]}\vspace{2cm}}}
+\caption{Consommation de tokens par agent}
+\label{fig:tokens_agent}
+\end{figure}
+
+\subsection{Comparaison des variantes architecturales}
+% TODO: Compléter après les tests comparatifs
+\begin{figure}[H]
+\centering
+\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}\textit{[Figure: Boxplot comparatif des variantes]}\vspace{2cm}}}
+\caption{Comparaison des configurations}
+\label{fig:comparison}
+\end{figure}
+
+% ============================================================================
+\section{Discussion}
+% ============================================================================
+
+\subsection{Forces du système}
+\begin{itemize}
+    \item Architecture modulaire et extensible
+    \item Suivi précis des coûts en tokens
+    \item Communication inter-agents pour des réponses contextualisées
+    \item Support multi-backend (LMStudio, Ollama, HuggingFace)
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+    \item Dépendance à la qualité de la classification d'intent
+    \item Variabilité des petits modèles dans le suivi des formats JSON
+    \item Coût en tokens de la communication inter-agents
+\end{itemize}
+
+\subsection{Perspectives d'amélioration}
+\begin{itemize}
+    \item Ajout d'un agent de planification pour les sessions longues
+    \item Mécanismes de retry et fallback plus sophistiqués
+    \item Interface utilisateur web (Streamlit)
+    \item Évaluation par des utilisateurs réels (étudiants CPGE)
+\end{itemize}
+
+% ============================================================================
+\section{Conclusion}
+% ============================================================================
+
+Ce projet démontre l'application pratique de trois motifs de conception agentiques dans un contexte éducatif. L'architecture multi-agent avec communication permet une collaboration effective entre agents spécialisés, tandis que le module de mémoire assure la personnalisation de l'expérience. Le suivi rigoureux des coûts en tokens fournit les données nécessaires pour optimiser le système.
+
+% TODO: Ajouter conclusions basées sur les résultats mesurés
+
+% ============================================================================
+% ANNEXES
+% ============================================================================
+\appendix
+
+\section{Structure du projet}
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize]
+glue/
+|-- src/
+|   |-- agents/
+|   |   |-- orchestrator.py    # Point d'entree
+|   |   |-- create.py          # Agent de creation
+|   |   |-- correction.py      # Agent de correction
+|   |   |-- hints.py           # Agent d'indices
+|   |   |-- memory.py          # Module de memoire
+|   |   |-- llm_client.py      # Client LLM avec tracking
+|   |   |-- conf.yaml          # Configuration
+|   |   |-- prompts/           # Templates de prompts
+|   |-- test_*.py              # Tests unitaires
+|-- analysis/
+|   |-- cost_performance_analysis.ipynb
+|-- evaluation/
+|   |-- llm_judge.py           # LLM-as-a-Judge
+|-- logs/
+|   |-- costs.csv              # Logs des appels LLM
+|-- data/
+|   |-- exercices/             # Banque d'exercices RAG
+\end{lstlisting}
+
+\section{Configuration}
+\begin{lstlisting}[language=Python, caption=Extrait de conf.yaml]
+model:
+    name: meta-llama/Llama-3.2-1B-Instruct
+    inference_library: huggingface
+
+reflexion:
+    enabled: false
+    max_iters: 3
+
+correction:
+    judge_only: false
+\end{lstlisting}
+
+% ============================================================================
+\end{document}
