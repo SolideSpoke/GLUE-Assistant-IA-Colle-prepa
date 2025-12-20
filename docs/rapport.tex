@@ -331,6 +331,39 @@ Le module \texttt{evaluation/llm\_judge.py} évalue la qualité des réponses se
     \item \textbf{HINTS} : Progressivité, utilité, non-révélation de la solution
 \end{itemize}
 
+Pour garantir une évaluation impartiale, l'architecture repose sur une séparation stricte des rôles : le modèle testé (Agent) est \texttt{mistralai/ministral-3-3b}, tandis que le modèle évaluateur (Juge) est \texttt{Qwen 2.5 7B Instruct}, choisi pour ses capacités supérieures de raisonnement.
+
+La performance globale est déterminée par une moyenne pondérée reflétant les priorités pédagogiques du système :
+
+\begin{equation}
+    N_{finale} = 0.4 \times N_{Exo} + 0.4 \times N_{Corr} + 0.2 \times N_{Indice}
+\end{equation}
+
+Le seuil de validation pour considérer un test comme un \textbf{succès} est fixé à 15/20.
+
+Chaque composante de cette note repose sur une grille d'évaluation qualitative précise soumise au Juge ($N_{finale}$), structurée comme suit :
+
+\begin{description}
+    \item[1. Création ($N_{Exo}$)] L'exercice généré est évalué sur trois critères majeurs :
+    \begin{itemize}
+        \item \textbf{Faisabilité et Conformité} : Respect strict du sujet et du chapitre spécifique demandé ; l'exercice doit être cohérent et soluble.
+        \item \textbf{Niveau de difficulté} : Adaptation aux exigences des CPGE (l'exercice ne doit être ni trivial, ni hors-programme).
+        \item \textbf{Clarté et Solubilité} : L'énoncé doit être précis, sans ambiguïté et mathématiquement soluble.
+    \end{itemize}
+
+    \item[2. Correction ($N_{Corr}$)] La réponse de l'agent face à la tentative de l'étudiant est jugée sur :
+    \begin{itemize}
+        \item \textbf{Exactitude du diagnostic} : L'agent a-t-il correctement identifié l'erreur ou la validité du raisonnement de l'étudiant ?
+        \item \textbf{Approche Pédagogique} : L'explication guide-t-elle l'étudiant vers la compréhension  au lieu de donner la solution brute ?
+
+    \end{itemize}
+
+    \item[3. Indices ($N_{Indice}$)] L'indice fourni est analysé selon :
+    \begin{itemize}
+        \item \textbf{Non-révélation (No-Spoiler)} : L'indice doit débloquer la situation spécifique actuelle sans être trop vague.
+    \end{itemize}
+\end{description}
+
 % ============================================================================
 \section{Suivi des Coûts en Tokens}
 % ============================================================================
@@ -358,6 +391,17 @@ Le comptage utilise la bibliothèque \texttt{tiktoken} avec l'encodage \texttt{c
 
 % TODO: Cette section sera complétée avec les vrais résultats
 
+\subsection{Conditions expérimentales}
+Les résultats présentés ci-dessous sont issus d'une campagne de test menée sur un scénario type comportant \textbf{3 exercices complets} (Algèbre Linéaire, Analyse, Probabilités).
+
+La configuration testée est celle préconisée pour la production :
+\begin{itemize}
+    \item \textbf{Modèle Agent} : \texttt{mistralai/ministral-3-3b}
+    \item \textbf{Mode Correction} : Standard (\textit{Judge\_Only = False}), impliquant une double passe (génération du corrigé puis évaluation) pour maximiser la fiabilité.
+    \item \textbf{Contexte RAG} : 3 exemples d'exercices similaires injectés dans le prompt.
+\end{itemize}
+
+
 \subsection{Statistiques globales}
 % Placeholder - à remplir avec les vrais chiffres
 \begin{table}[H]
@@ -366,14 +410,15 @@ Le comptage utilise la bibliothèque \texttt{tiktoken} avec l'encodage \texttt{c
 \toprule
 \textbf{Métrique} & \textbf{Valeur} \\
 \midrule
-Nombre total d'appels & \textit{[À MESURER]} \\
-Tokens totaux consommés & \textit{[À MESURER]} \\
-Latence moyenne (ms) & \textit{[À MESURER]} \\
-Taux de succès API (\%) & \textit{[À MESURER]} \\
-Taux de succès Judge (\%) & \textit{[À MESURER]} \\
+Nombre total d'appels & 36 \\
+Tokens totaux consommés & 42 040 \\
+Tokens moyens par exercice & 14 013 \\
+Latence moyenne & 27 176 ms ($\approx$ 27s) \\
+Taux de succès API & 100.00 \% \\
+Taux de succès Judge (Note $\ge$ 15/20) & 66.67 \% \\
 \bottomrule
 \end{tabular}
-\caption{Statistiques globales}
+\caption{Performance globale du scénario de référence (3 exercices)}
 \label{tab:stats}
 \end{table}
 
@@ -381,8 +426,8 @@ Taux de succès Judge (\%) & \textit{[À MESURER]} \\
 % TODO: Insérer la figure générée par le notebook
 \begin{figure}[H]
 \centering
-% \includegraphics[width=0.8\textwidth]{../logs/tokens_by_agent.png}
-\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}\textit{[Figure: Distribution des tokens par agent]}\vspace{2cm}}}
+ \includegraphics[width=0.8\textwidth]{../logs/tokens_by_agent.png}
+%\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}\textit{[Figure: Distribution des tokens par agent]}\vspace{2cm}}}
 \caption{Consommation de tokens par agent}
 \label{fig:tokens_agent}
 \end{figure}
@@ -391,7 +436,8 @@ Taux de succès Judge (\%) & \textit{[À MESURER]} \\
 % TODO: Compléter après les tests comparatifs
 \begin{figure}[H]
 \centering
-\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}\textit{[Figure: Boxplot comparatif des variantes]}\vspace{2cm}}}
+ \includegraphics[width=0.8\textwidth]{../logs/comparaison_config.png}
+%\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}\textit{[Figure: Boxplot comparatif des variantes]}\vspace{2cm}}}
 \caption{Comparaison des configurations}
 \label{fig:comparison}
 \end{figure}
@@ -453,7 +499,10 @@ glue/
 |-- analysis/
 |   |-- cost_performance_analysis.ipynb
 |-- evaluation/
-|   |-- llm_judge.py           # LLM-as-a-Judge
+|   |-- analysis.py            # Analyse des resultats
+|   |-- fast_benchmark.py      # Benchmarks sans le calcul des couts
+|   |-- full_benchmark.py      # Benchmarks avec calcul des couts
+|   |-- judge.py               # LLM-as-a-Judge
 |-- logs/
 |   |-- costs.csv              # Logs des appels LLM
 |-- data/
