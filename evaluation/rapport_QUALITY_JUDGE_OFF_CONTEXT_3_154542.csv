@@ -1,0 +1,4 @@
+scenario_id,id,topic,NOTE_FINALE,STATUT,EXO_Note_20,CORR_Note_20,HINT_Note_20,Config_JudgeOnly,Config_Context
+bench_20251220_152923,1,Algèbre Linéaire,15.87,SUCCES,18.67,14.0,14.0,False,3
+bench_20251220_152923,2,Analyse,16.4,SUCCES,16.0,18.0,14.0,False,3
+bench_20251220_152923,3,Probabilités,14.53,ECHEC,17.33,12.0,14.0,False,3
