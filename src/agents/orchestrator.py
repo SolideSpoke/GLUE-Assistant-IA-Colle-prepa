@@ -210,3 +210,12 @@ Renvoie UNIQUEMENT le JSON.
         except json.JSONDecodeError:
             print(f"[Orchestrator] Failed to parse intent JSON: {content}")
         return {"intent": "CHIT_CHAT"}
+
+    def _create_exercise_reflexive(self, subject: str, topic: str, ctxt_window: int = None):
+        """
+        Generates an exercise with reflection/correction.
+        """
+        # Placeholder implementation as the logic was not provided.
+        # We fallback to standard creation.
+        exercise_text = self.create_agent.create_exercise(subject, topic, exercises_ctxt_window=ctxt_window)
+        return exercise_text, None

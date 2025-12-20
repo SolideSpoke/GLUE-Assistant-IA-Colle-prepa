@@ -2,6 +2,7 @@ import reflex as rx
 import asyncio
 import datetime
 import uuid
+import httpx
 
 # ==============================================================================
 # MODÈLES DE DONNÉES
@@ -29,6 +30,7 @@ class State(rx.State):
     
     # --- Données ---
     specialite: str = "MP"
+    username: str = "Alice"
     sessions: list[ChatSession] = []
     current_session_id: str = ""
     
@@ -110,20 +112,45 @@ class State(rx.State):
             self.is_loading = False
             return
 
+        # 1. Ajout message Utilisateur (Optimiste)
         user_msg = Message(text=current_q, is_user=True, created_at=datetime.datetime.now().isoformat())
         self.sessions[idx].messages.append(user_msg)
         self.question = "" 
         yield 
 
+        # 2. Appel au Backend Flask
         try:
-            await asyncio.sleep(1.5) 
+            # Préparation des données
+            payload = {
+                "message": current_q,
+                "specialite": self.sessions[idx].specialite,
+                "username": self.username,
+                "mode_reflexion": self.mode_reflexion,
+                # On envoie l'historique si on veut que le back soit stateless (optionnel ici car l'orchestrator a une mémoire)
+                "history": [{"role": "user" if m.is_user else "assistant", "content": m.text} for m in self.sessions[idx].messages]
+            }
             
-            prefix = "💡 *Analyse approfondie (Mode Réflexion)*\n\n" if self.mode_reflexion else ""
-            ai_text = f"{prefix}Réponse pour la filière {self.sessions[idx].specialite} : {current_q}"
+            async with httpx.AsyncClient() as client:
+                # Timeout long car les LLM locaux peuvent être lents
+                response = await client.post(
+                    self.api_url, 
+                    json=payload, 
+                    timeout=120.0 
+                )
+                response.raise_for_status()
+                data = response.json()
+                ai_text = data.get("response", "Erreur: Réponse vide du serveur.")
+
+            # 3. Ajout message IA
+            # Remplacement des délimiteurs LaTeX pour compatibilité avec Reflex/KaTeX
+            ai_text = ai_text.replace(r"\(", "$").replace(r"\)", "$")
+            ai_text = ai_text.replace(r"\[", "$$").replace(r"\]", "$$")
 
             ai_msg = Message(text=ai_text, is_user=False, created_at=datetime.datetime.now().isoformat())
             self.sessions[idx].messages.append(ai_msg)
 
+        except httpx.RequestError as e:
+            self.error_msg = f"Impossible de contacter le serveur Backend. Est-il lancé ? ({e})"
         except Exception as e:
             self.error_msg = f"Erreur : {str(e)}"
         
@@ -333,7 +360,7 @@ def landing_page():
     liste_filieres = ["ATS", "MP", "MPI", "PC", "PSI", "PT", "TPC", "TSI"]
     
     return rx.vstack(
-        rx.heading("KHOS", size="9", weight="bold", line_height="1", color=rx.color("gray", 12)),
+        rx.heading("GLUE", size="9", weight="bold", line_height="1", color=rx.color("gray", 12)),
         rx.heading("PRÉPA ASSISTANT", size="9", weight="bold", color_scheme="indigo", line_height="1"),
         rx.text("Votre partenaire d'excellence pour réussir vos colles.", font_size="1.5em", color=rx.color("gray", 10), margin_y="2em"),
         
@@ -352,6 +379,23 @@ def landing_page():
                 color_scheme="indigo"
             ),
             align="center", spacing="4"
+        ),
+
+        rx.hstack(
+            rx.text("👤 Je m'appelle", font_size="2em", weight="bold", white_space="nowrap", color=rx.color("gray", 12)),
+            rx.input(
+                value=State.username,
+                on_change=State.set_username,
+                placeholder="Votre prénom",
+                size="3",
+                variant="soft",
+                radius="large",
+                width="250px",
+                font_size="1.5em",
+                font_weight="bold",
+                color_scheme="indigo"
+            ),
+            align="center", spacing="4", margin_top="1em"
         ),
         
         rx.button("Commencer la session →", on_click=State.start_session, size="4", variant="solid", color_scheme="indigo", margin_top="3em", high_contrast=True),
@@ -375,4 +419,5 @@ app = rx.App(
         "https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css",
     ],
 )
-app.add_page(index)
+app.add_page(index, title="Glue - Prépa Assistant")
+
