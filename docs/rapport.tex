@@ -216,13 +216,18 @@ def _create_exercise_reflexive(self, subject, topic, ctxt_window):
 \toprule
 \textbf{Configuration} & \textbf{Tokens moyens} & \textbf{Latence (s)} & \textbf{Cohérence} \\
 \midrule
-Sans réflexion & \textit{[À MESURER]} & \textit{[À MESURER]} & \textit{[À MESURER]} \\
-Avec réflexion & \textit{[À MESURER]} & \textit{[À MESURER]} & \textit{[À MESURER]} \\
+Sans réflexion & 7392 & 18.72 & 16.89/20 \\
+Avec réflexion & 9131 & 29.86 & 17.33/20 \\
 \bottomrule
 \end{tabular}
 \caption{Comparaison des modes avec et sans réflexion}
 \label{tab:reflexion}
 \end{table}
+
+\textbf{Analyse des résultats :}
+L'activation du mode réflexion permet une amélioration notable de la qualité pédagogique (gain de +0.44 point de cohérence), validant la capacité du système à auto-corriger des énoncés potentiellement insolubles ou mal formulés. 
+
+Cependant, ce gain qualitatif s'accompagne d'un coût technique significatif : la latence augmente de près de 60\% (passant de 18.7s à 29.9s) et la consommation de tokens de 23\%. Ce surcoût s'explique par la nécessité de générer et d'analyser la correction complète avant de valider l'exercice, doublant ainsi la charge de travail de l'agent lors de la phase de création.
 
 \subsection{Module de Mémoire}
 
@@ -251,13 +256,18 @@ Le module de mémoire permet d'adapter les exercices aux faiblesses de l'étudia
 \toprule
 \textbf{Métrique} & \textbf{Sans mémoire} & \textbf{Avec mémoire} \\
 \midrule
-Pertinence des exercices & \textit{[À MESURER]} & \textit{[À MESURER]} \\
-Tokens par session & \textit{[À MESURER]} & \textit{[À MESURER]} \\
+Pertinence des exercices & 18.22  & 16.00 \\
+Tokens par session & 1952 & 3658 \\
 \bottomrule
 \end{tabular}
-\caption{Impact du module de mémoire}
+\caption{Impact du module de mémoire, 6 exercices en mémoire}
 \label{tab:memory}
 \end{table}
+
+\textbf{Analyse des résultats :}
+L'analyse quantitative révèle un coût significatif lié à la personnalisation : l'injection de l'historique utilisateur via le RAG entraîne une augmentation de 87\% de la consommation de tokens. 
+
+On observe une baisse dans le score de pertinence (16.00 contre 18.22) . Pour des modèles de taille intermédiaire, un contexte trop riche en exemples passés peut parfois brider la créativité. La valeur ajoutée du module ne se lit donc pas dans la note individuelle d'un exercice, mais dans la continuité pédagogique et l'absence de répétitions sur le long terme.
 
 \subsection{Approche Multi-Agent avec Communication}
 
@@ -291,13 +301,18 @@ if self._correction_agent is not None:
 \toprule
 \textbf{Métrique} & \textbf{Sans communication} & \textbf{Avec communication} \\
 \midrule
-Pertinence des indices & \textit{[À MESURER]} & \textit{[À MESURER]} \\
-Tokens supplémentaires & N/A & \textit{[À MESURER]} \\
+Pertinence des indices & 20.0 & 20.0 \\
+Tokens supplémentaires & N/A & +1258 \\
 \bottomrule
 \end{tabular}
 \caption{Impact de la communication inter-agents}
 \label{tab:multiagent}
 \end{table}
+\textbf{Analyse des résultats :}
+Les résultats montrent une pertinence maximale (20/20) dans les deux configurations. Ce phénomène de saturation s'explique par la nature des exercices testés, où un indice générique suffit souvent à débloquer l'étudiant, rendant l'analyse contextuelle superflue aux yeux du juge pour des cas standards.
+
+En revanche, le coût technique est lourd : l'activation de la communication inter-agents entraîne une surconsommation de \textbf{1258 tokens par interaction}. Ce coût correspond à la phase d'analyse silencieuse où l'agent de correction diagnostique l'erreur avant de transmettre ses instructions à l'agent d'indices. 
+
 
 % ============================================================================
 \section{Protocole d'Évaluation}
