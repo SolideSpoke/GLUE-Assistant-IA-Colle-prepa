@@ -434,13 +434,38 @@ Taux de succès Judge (Note $\ge$ 15/20) & 66.67 \% \\
 
 \subsection{Comparaison des variantes architecturales}
 % TODO: Compléter après les tests comparatifs
+Pour identifier la configuration optimale, nous avons comparé plusieurs variantes du système selon deux axes : l'efficacité technique (coûts, latence) et la qualité des notes attribuées par le Juge.
+
+\subsubsection{Analyse de la Performance Technique}
+La Figure \ref{fig:comparaison_perf} compare la consommation de ressources entre la configuration de correction standard (\texttt{judge\_only=False}, notée "Judge OFF") et la configuration simplifiée reposant uniquement sur le juge (\texttt{judge\_only=True}, notée "Judge ON").
+
+\begin{itemize}
+    \item \textbf{Coût en Tokens} : La configuration Standard ("Judge OFF") consomme environ 30\% de tokens en plus que la version "Judge Only". Cela s'explique par la complétude du processus : l'agent génère d'abord une correction détaillée avant toute évaluation, contrairement au mode simplifié.
+    \item \textbf{Latence} : De même, la configuration Standard est logiquement plus lente (latence moyenne de 27s contre 22s), car elle implique une chaîne de traitement plus complexe.
+\end{itemize}
+
 \begin{figure}[H]
 \centering
- \includegraphics[width=0.8\textwidth]{../logs/comparaison_config.png}
-%\fbox{\parbox{0.8\textwidth}{\centering\vspace{2cm}\textit{[Figure: Boxplot comparatif des variantes]}\vspace{2cm}}}
-\caption{Comparaison des configurations}
-\label{fig:comparison}
+\includegraphics[width=1.0\textwidth]{../logs/comparaison_config.png} 
+\caption{Comparaison technique : Coûts, Latence et Volume d'appels}
+\label{fig:comparaison_perf}
 \end{figure}
+
+\subsubsection{Analyse de la Qualité Pédagogique}
+La Figure \ref{fig:comparaison_qualite} détaille l'impact de l'architecture sur la qualité des réponses, en comparant notamment le mode Standard (\texttt{judge\_only=False}) et le mode Juge Seul.
+
+\begin{itemize}
+    \item \textbf{Supériorité du mode Standard ("Judge OFF")} : Bien que plus coûteuse, la configuration \texttt{judge\_only=False} obtient de meilleures notes finales. L'analyse détaillée montre que le score de Correction (\texttt{CORR\_Total}) est nettement supérieur (env. +1 point) lorsque l'agent spécialisé rédige la correction, par rapport à une correction générée uniquement par le module de jugement.
+    \item \textbf{Impact du Contexte} : L'ajout d'exemples dans le prompt (passage de 1 à 3 exemples) améliore systématiquement la note globale, validant l'importance du module RAG.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{../logs/comparaison.png} 
+\caption{Comparaison qualitative des moyennes par composante (Création, Correction, Indices)}
+\label{fig:comparaison_qualite}
+\end{figure}
+
 
 % ============================================================================
 \section{Discussion}
