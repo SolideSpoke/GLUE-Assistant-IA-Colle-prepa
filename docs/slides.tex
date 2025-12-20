@@ -72,9 +72,6 @@
 \end{itemize}
 
 \column{0.4\textwidth}
-\centering
-% Placeholder pour image
-\fbox{\parbox{0.7\textwidth}{\centering\vspace{1cm}\textit{Image}\vspace{1cm}}}
 \end{columns}
 \end{frame}
 
@@ -318,53 +315,97 @@
 \toprule
 \textbf{Metrique} & \textbf{Valeur} \\
 \midrule
-Nombre total d'appels & \textit{[A MESURER]} \\
-Tokens totaux & \textit{[A MESURER]} \\
-Latence moyenne (ms) & \textit{[A MESURER]} \\
-Taux de succes API & \textit{[A MESURER]} \\
-Taux de succes Judge & \textit{[A MESURER]} \\
+Nombre total d'appels LLM & 106 \\
+Appels reussis (API) & 102 \\
+Taux de succes API & 96.2\% \\
+Tokens totaux & 123,603 \\
+Tokens moyens par appel & 1,166 \\
+Latence moyenne & 20.9s \\
+Taux de succes Judge & 66.7\% \\
+Note moyenne Judge & 15.91/20 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\vspace{1em}
-\textit{Resultats a completer apres les tests d'evaluation complets}
+\vspace{0.5em}
+\textit{Benchmark sur 6 exercices : 3 en mode Standard, 3 en mode Judge Only}
 \end{frame}
 
-\begin{frame}{Distribution des tokens}
+\begin{frame}{Distribution des tokens par agent}
+\centering
+\includegraphics[width=0.85\textwidth]{tokens_by_agent.png}
+
+\vspace{0.5em}
+{\small Agents: CreateAgent (52 appels), CorrectionAgent (26), HintsAgent (26), Orchestrator (2)}
+\end{frame}
+
+\begin{frame}{Distribution de la latence}
+\centering
+\includegraphics[width=0.85\textwidth]{latency_distribution.png}
+
+\vspace{0.5em}
+{\small Latence moyenne: 20.9s par appel -- Variation selon la complexite de la tache}
+\end{frame}
+
+\begin{frame}{Resultats detailles du LLM-as-a-Judge}
+\textbf{Criteres d'evaluation par le Judge :}
 \begin{columns}
 \column{0.5\textwidth}
-\centering
-\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.5cm}\textit{[Figure: Tokens par agent]}\vspace{1.5cm}}}
+\textbf{Exercice (EXO) /20}
+\begin{itemize}
+    \item Faisabilite /5
+    \item Niveau adapte /5
+    \item Clarte /5
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{Correction (CORR) /20}
+\begin{itemize}
+    \item Exactitude /5
+    \item Pedagogie /5
+\end{itemize}
 
 \column{0.5\textwidth}
-\centering
-\fbox{\parbox{0.9\textwidth}{\centering\vspace{1.5cm}\textit{[Figure: Distribution latence]}\vspace{1.5cm}}}
+\textbf{Indice (HINT) /20}
+\begin{itemize}
+    \item Qualite /10
+    \item Non-spoiler check
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{Ponderation finale:}
+\begin{itemize}
+    \item EXO: 40\%
+    \item CORR: 40\%
+    \item HINT: 20\%
+\end{itemize}
 \end{columns}
 
-\vspace{1em}
-\textit{Figures generees par le notebook d'analyse}
+\vspace{0.3em}
+\textbf{Seuil de succes:} Note $\geq$ 15/20
 \end{frame}
 
 \begin{frame}{Comparaison des variantes}
 \begin{table}
 \centering
-\begin{tabular}{lccc}
+\begin{tabular}{lccccc}
 \toprule
-\textbf{Configuration} & \textbf{Tokens} & \textbf{Latence} & \textbf{Succes} \\
+\textbf{Mode} & \textbf{Note/20} & \textbf{EXO} & \textbf{CORR} & \textbf{HINT} & \textbf{Succes} \\
 \midrule
-Standard & \textit{[...]} & \textit{[...]} & \textit{[...]} \\
-Reflexion & \textit{[...]} & \textit{[...]} & \textit{[...]} \\
-Judge only & \textit{[...]} & \textit{[...]} & \textit{[...]} \\
+Standard & 15.60 & \textbf{17.33} & 14.67 & 14.0 & 66.7\% \\
+Judge Only & \textbf{16.22} & 16.89 & \textbf{16.67} & 14.0 & 66.7\% \\
 \bottomrule
 \end{tabular}
-\caption{Comparaison des modes}
+\caption{Benchmark sur 3 exercices par mode (Context RAG = 3)}
 \end{table}
 
-\vspace{1em}
+\vspace{0.5em}
 \textbf{Observations :}
 \begin{itemize}
-    \item \textit{[A completer]}
+    \item Judge Only: +0.62 pts sur note finale moyenne
+    \item Standard: meilleurs exercices (+0.44 pts EXO)
+    \item Judge Only: meilleures corrections (+2.0 pts CORR)
+    \item Indices (HINT): score constant (14/20) dans les deux modes
 \end{itemize}
 \end{frame}
 
@@ -375,14 +416,16 @@ Judge only & \textit{[...]} & \textit{[...]} & \textit{[...]} \\
 \begin{frame}{Bilan}
 \textbf{Ce que nous avons realise :}
 \begin{itemize}
-    \item[$\checkmark$] Architecture multi-agent fonctionnelle
-    \item[$\checkmark$] 3 motifs de conception integres
-    \item[$\checkmark$] Communication inter-agents
-    \item[$\checkmark$] Suivi rigoureux des couts
+    \item[$\checkmark$] Architecture multi-agent fonctionnelle (4 agents)
+    \item[$\checkmark$] 3 motifs de conception integres (Reflexion, Memoire, Multi-agent)
+    \item[$\checkmark$] Communication inter-agents (HintsAgent $\leftrightarrow$ CorrectionAgent)
+    \item[$\checkmark$] LLM-as-a-Judge integre pour validation
+    \item[$\checkmark$] Suivi rigoureux des couts (tiktoken + CSV)
     \item[$\checkmark$] Support multi-backend (LMStudio, Ollama, HuggingFace)
+    \item[$\checkmark$] Benchmarks automatises avec rapports
 \end{itemize}
 
-\vspace{1em}
+\vspace{0.5em}
 \textbf{Limitations :}
 \begin{itemize}
     \item Classification d'intent parfois instable
@@ -415,21 +458,21 @@ Judge only & \textit{[...]} & \textit{[...]} & \textit{[...]} \\
 \begin{frame}[fragile]{Backup : Structure du projet}
 \begin{lstlisting}[basicstyle=\ttfamily\tiny]
 glue/
-|-- src/
-|   |-- agents/
-|   |   |-- orchestrator.py
-|   |   |-- create.py
-|   |   |-- correction.py
-|   |   |-- hints.py
-|   |   |-- memory.py
-|   |   |-- llm_client.py
-|   |-- test_*.py
+|-- src/agents/
+|   |-- orchestrator.py      # Routage + Reflexion
+|   |-- create.py             # Generation exercices
+|   |-- correction.py         # Evaluation reponses
+|   |-- hints.py              # Indices progressifs
+|   |-- memory.py             # Profil SQLite
+|   |-- llm_client.py         # TrackedLLM wrapper
+|-- evaluation/
+|   |-- judge.py              # LLM-as-a-Judge
+|   |-- fast_benchmark.py     # Benchmarks automatises
 |-- analysis/
 |   |-- cost_performance_analysis.ipynb
-|-- evaluation/
-|   |-- llm_judge.py
 |-- logs/
-|   |-- costs.csv
+|   |-- costs.csv             # 106 appels traces
+|   |-- *.png                 # Figures d'analyse
 \end{lstlisting}
 \end{frame}
 
