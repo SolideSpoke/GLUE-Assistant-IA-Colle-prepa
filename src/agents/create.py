@@ -10,9 +10,12 @@ class CreateAgent:
         :param memory: Instance of Memory class
         :param model: The LLM interface (must have .respond() method)
         """
-        self.user = user 
+        self.user = user
         self.memory = memory
-        self.model = model
+        if hasattr(model, "with_context"):
+            self.model = model.with_context(agent_name="create", user_id=getattr(user, "id", None))
+        else:
+            self.model = model
 
     def create_exercise(self, subject: str, topic: str, exercises_ctxt_window: int = None) -> str:
         """
@@ -28,7 +31,6 @@ class CreateAgent:
         
         # 2. Call LLM
         response = self.model.respond(prompt)
-        
-        return response.content
+        return response.content if hasattr(response, "content") else str(response)
 
         
