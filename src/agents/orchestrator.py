@@ -1,5 +1,7 @@
 import json
 import re
+import sys
+import os
 from typing import Any, Optional, Dict
 from memory import Memory
 from models import User
@@ -7,9 +9,18 @@ from create import CreateAgent
 from correction import CorrectionAgent
 from hints import HintsAgent
 
+# Add evaluation directory to path for JudgeAgent import
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'evaluation'))
+try:
+    from judge import JudgeAgent
+    JUDGE_AVAILABLE = True
+except ImportError:
+    JUDGE_AVAILABLE = False
+    print("[Orchestrator] Warning: JudgeAgent not available, using fallback validation")
+
 
 class Orchestrator:
-    def __init__(self, user: User, memory: Memory, model: Any, config: Dict[str, Any] = None):
+    def __init__(self, user: User, memory: Memory, model: Any, config: Dict[str, Any] = None, judge_model: Any = None):
         self.user = user
         self.memory = memory
         if hasattr(model, "with_context"):
@@ -23,6 +34,13 @@ class Orchestrator:
         self.correction_agent = CorrectionAgent(user, memory, model)
         # HintsAgent with reference to CorrectionAgent for inter-agent communication
         self.hints_agent = HintsAgent(user, memory, model, correction_agent=self.correction_agent)
+        
+        # Initialize JudgeAgent for reflexion validation (optional separate model for judge)
+        self.judge_agent = None
+        if JUDGE_AVAILABLE:
+            judge_model_to_use = judge_model if judge_model is not None else model
+            self.judge_agent = JudgeAgent(judge_model_to_use)
+            print("[Orchestrator] JudgeAgent initialized for reflexion validation")
         
         self.current_exercise: Optional[Dict[str, str]] = None
         self.chat_history: list[Dict[str, str]] = []
@@ -127,7 +145,7 @@ class Orchestrator:
         last_enonce = ""
         last_correction = ""
 
-        for _ in range(max(1, max_iters)):
+        for iteration in range(max(1, max_iters)):
             enonce = self.create_agent.create_exercise(subject, topic, exercises_ctxt_window=ctxt_window)
             exercise_data = {
                 "enonce": enonce,
@@ -140,22 +158,57 @@ class Orchestrator:
 
             last_enonce, last_correction = enonce, correction
 
-            if self._dummy_reflexion_check(enonce, correction, subject, topic):
+            # Use JudgeAgent for validation if available, otherwise fallback to basic checks
+            is_valid = self._validate_exercise_with_judge(enonce, correction, subject, topic)
+            print(f"[Réflexion] Iteration {iteration + 1}/{max_iters} - Valid: {is_valid}")
+            
+            if is_valid:
                 break
 
         return last_enonce, last_correction
 
-    @staticmethod
-    def _dummy_reflexion_check(enonce: str, correction: str, subject: str, topic: str) -> bool:
-        """Dummy validator for reflexion mode.
-
-        Later this will be replaced by an LLM-judge. For now: simple sanity checks.
+    def _validate_exercise_with_judge(self, enonce: str, correction: str, subject: str, topic: str) -> bool:
         """
-
+        Validate exercise using JudgeAgent if available, otherwise use basic heuristics.
+        
+        The JudgeAgent evaluates:
+        - Exercise quality (faisabilité, niveau, clarté) -> note_totale/15
+        - We consider the exercise valid if note_totale >= 9/15 (60%)
+        """
+        # Basic sanity checks first
         if not enonce or not correction:
             return False
         if len(enonce.strip()) < 80 or len(correction.strip()) < 120:
             return False
+        
+        # Use JudgeAgent if available
+        if self.judge_agent is not None:
+            try:
+                # Evaluate the exercise
+                result = self.judge_agent.evaluate_exercise(enonce, subject, topic)
+                note_totale = result.get('note_totale', 0)
+                is_valid = result.get('valide', False)
+                critique = result.get('critique', '')
+                
+                print(f"[JudgeAgent] Exercise score: {note_totale}/15 - Valid: {is_valid}")
+                print(f"[JudgeAgent] Critique: {critique[:100]}...")
+                
+                # Consider valid if score >= 9/15 (60%) OR explicitly marked valid
+                return note_totale >= 9 or is_valid
+                
+            except Exception as e:
+                print(f"[JudgeAgent] Error during validation: {e}")
+                # Fallback to basic checks on error
+                return self._basic_reflexion_check(enonce, correction, subject, topic)
+        else:
+            # Fallback to basic heuristic checks
+            return self._basic_reflexion_check(enonce, correction, subject, topic)
+    
+    @staticmethod
+    def _basic_reflexion_check(enonce: str, correction: str, subject: str, topic: str) -> bool:
+        """
+        Basic heuristic validator for reflexion mode (fallback when JudgeAgent unavailable).
+        """
         topic_l = (topic or "").lower()
         if topic_l and topic_l not in enonce.lower() and topic_l not in correction.lower():
             return False

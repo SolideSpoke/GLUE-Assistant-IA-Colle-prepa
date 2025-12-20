@@ -1,0 +1,15 @@
+Métrique,Valeur
+Nombre total d'appels LLM,106
+Appels réussis (API),102
+Taux de succès API (%),96.2
+Tokens totaux,"123,603"
+Tokens prompt (total),"83,791"
+Tokens completion (total),"39,812"
+Tokens moyens par appel,1166
+Latence moyenne (ms),20917
+Coût équivalent GPT-4 ($),4.9024
+Coût équivalent GPT-3.5 ($),0.2053
+--- LLM-as-a-Judge ---,---
+Exercices évalués,6
+Taux de succès Judge,66.7%
+Note moyenne Judge,15.91/20
