@@ -175,7 +175,9 @@ def loading_bubble():
 
 def chat_bubble(message: Message):
     return rx.box(
-        rx.markdown(message.text),
+        rx.markdown(
+            message.text,
+        ),
         background_color=rx.cond(message.is_user, rx.color("indigo", 9), rx.color("gray", 3)),
         color="white",
         padding_x="1em", padding_y="0.5em", border_radius="1em",
