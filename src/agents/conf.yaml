@@ -11,7 +11,7 @@ model:
         timeout: 120
 
 create_prompt:
-    exercices_ctxt_window: 10
+    exercices_ctxt_window: 3
 
 reflexion:
     enabled: false
