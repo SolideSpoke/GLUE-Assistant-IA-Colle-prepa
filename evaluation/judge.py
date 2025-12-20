@@ -227,6 +227,7 @@ Tu es en difficulté.
 1. NE RÉPÈTE PAS L'ÉNONCÉ.
 2. NE RÉPÈTE PAS LES CONSIGNES.
 3. Montre tes hésitations, tes erreurs et tes essais.
+4. Ne fais pas trop long, reste concis.
 """
         try:
             response = self.model.respond(prompt)
