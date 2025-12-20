@@ -37,16 +37,23 @@ class Orchestrator:
         
         ctxt_window = self.config.get('create_prompt', {}).get('exercices_ctxt_window', None)
 
+        reflexion_enabled = self.config.get('reflexion', {}).get('enabled', False)
+        reflexion_mode = bool(reflexion_enabled)
+
         if intent == "CREATE":
             params = intent_data.get("parameters", {})
             subject = params.get("subject", "Mathématiques")
             topic = params.get("topic", "Général")
             
-            exercise_text = self.create_agent.create_exercise(subject, topic, exercises_ctxt_window=ctxt_window)
+            if reflexion_mode:
+                exercise_text, correction_text = self._create_exercise_reflexive(subject, topic, ctxt_window)
+            else:
+                exercise_text = self.create_agent.create_exercise(subject, topic, exercises_ctxt_window=ctxt_window)
+                correction_text = None
             
             self.current_exercise = {
                 "enonce": exercise_text,
-                "correction": None, 
+                "correction": correction_text, 
                 "indications": None,
                 "subject": subject,
                 "topic": topic
@@ -117,3 +124,12 @@ Renvoie UNIQUEMENT le JSON.
         except json.JSONDecodeError:
             print(f"[Orchestrator] Failed to parse intent JSON: {content}")
         return {"intent": "CHIT_CHAT"}
+
+    def _create_exercise_reflexive(self, subject: str, topic: str, ctxt_window: int = None):
+        """
+        Generates an exercise with reflection/correction.
+        """
+        # Placeholder implementation as the logic was not provided.
+        # We fallback to standard creation.
+        exercise_text = self.create_agent.create_exercise(subject, topic, exercises_ctxt_window=ctxt_window)
+        return exercise_text, None
