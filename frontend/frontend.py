@@ -419,12 +419,5 @@ app = rx.App(
         "https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css",
     ],
 )
-<<<<<<< HEAD
-<<<<<<< HEAD
-app.add_page(index)
-=======
 app.add_page(index, title="Glue - Prépa Assistant")
->>>>>>> 6b444db (feat(Web): Ajout du backend + connexion back et front + correction mineur sur le front (LaTex/UI). A check : Pour le mode reflexion regarder si c'est fait correctement.)
-=======
-app.add_page(index, title="Glue - Prépa Assistant")
->>>>>>> 147af005227cb1f3a6108bac9bf2c9f2c235603c
+
