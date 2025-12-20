@@ -13,7 +13,8 @@ sys.path.append(agents_path)
 from orchestrator import Orchestrator
 from memory import Memory
 from models import User
-from llm_client import build_llm_from_config
+
+# from llm_client import build_llm_from_config
 
 app = Flask(__name__)
 CORS(app) # Autorise Reflex à parler à Flask
@@ -59,7 +60,6 @@ def chat():
     # Mise à jour de la spécialité de l'utilisateur
     orchestrator.user.level = specialite
     orchestrator.user.username = username
-
     # Override reflexion mode in config
     if 'reflexion' not in config:
         config['reflexion'] = {}
