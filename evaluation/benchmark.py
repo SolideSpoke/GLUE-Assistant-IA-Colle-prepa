@@ -24,22 +24,21 @@ with open(config_path, 'r') as f:
     config = yaml.safe_load(f)
 
 # Récupère la valeur (3 si tu as mis 3 dans le yaml, sinon 0 par sécurité)
-CTXT_WINDOW = config.get('create_prompt', {}).get('exercices_ctxt_window', 3)
-print(f">>> Config chargée : Fenêtre de contexte = {CTXT_WINDOW}")
+
 
 MODEL_AGENT_ID = config.get('model', {}).get('name',"mistralai/ministral-3-3b")
 
 
-MODEL_ID = "mistralai/mistral-nemo-instruct-2407"
+MODEL_ID = "qwen2.5-7b-instruct"
 
 SEUIL_SUCCES = 17.0        # Note pondérée sur 20 nécessaire
 POIDS_EXO = 0.4            # 40%
 POIDS_CORR = 0.4           # 40%
 POIDS_INDICE = 0.2         # 20%
 
-def run_benchmark(nb_iter=1):
+def run_benchmark(nb_iter=1,JUDGE_ONLY=False,CTXT_WINDOW=3):
     print(">>> DÉMARRAGE DU BENCHMARK  <<<")
-
+    print(f" Juge uniquement : {'OUI' if JUDGE_ONLY else 'NON'} | Contexte Exos : {CTXT_WINDOW}\n")
     try:
         model = lms.llm(MODEL_ID) 
         print(f">>> Modèle '{MODEL_ID}' connecté.")
@@ -81,18 +80,35 @@ def run_benchmark(nb_iter=1):
         # B. Simulation
         print("2. Simulation Élève & Correction...")
         student_msg = judge.simulate_student(exo_text)
-        print(f"   L'élève dit : \"{student_msg[:]}...\"")
+        print(f"   L'élève dit : \"{student_msg[:]}\"")
         
+
         fake_context = {"enonce": exo_text, "subject": subj, "topic": topic, "correction": None, "indications": None}
-        corr_text = corrector.correct_exercise(fake_context, student_msg)
+        if JUDGE_ONLY:
+            # Mode rapide : On appelle directement le juge
+            corr_text = corrector.judge_exercise(fake_context, student_msg, exercises_ctxt_window=CTXT_WINDOW)
+        else:
+            # Mode standard : 
+            # 1. D'ABORD on génère la correction (L'IA réfléchit) <--- C'est ça qui est crucial
+            if not fake_context.get("correction"):
+                 fake_context["correction"] = corrector.generate_correction(fake_context, exercises_ctxt_window=CTXT_WINDOW)
+
+            corr_text = corrector.correct_exercise(fake_context, student_msg, exercises_ctxt_window=CTXT_WINDOW)
         
+
+
+
         # C. Indice
         print("3. Génération d'indice...")
-        hint_text = hinter.provide_hint(fake_context)
+        hint_text = hinter.provide_hint(fake_context, exercises_ctxt_window=CTXT_WINDOW, student_partial_answer=student_msg)
         # D. Jugement
         print("4. Délibération du Juge...")
         s_exo = judge.evaluate_exercise(exo_text, subj, topic)
+
+
         s_corr = judge.evaluate_correction(exo_text, corr_text, student_msg)
+
+        
         s_hint = judge.evaluate_hint(exo_text, hint_text)
 
         # --- AFFICHAGE CONSOLE ---
@@ -172,7 +188,8 @@ def run_benchmark(nb_iter=1):
         })
 
     # Sauvegarde CSV
-    filename = f"rapport_complet_{datetime.now().strftime('%H%M%S')}.csv"
+    judge_str = "Activé" if JUDGE_ONLY else "Désactivé"
+    filename = f"rapport_complet_JUDGE_{judge_str}_Context_{CTXT_WINDOW}_{datetime.now().strftime('%H%M%S')}.csv"
     filepath = os.path.join(current_dir, filename)
     
     if results:
@@ -185,4 +202,12 @@ def run_benchmark(nb_iter=1):
         print("\n Aucun résultat.")
 
 if __name__ == "__main__":
-    run_benchmark(nb_iter=9)
+    run_benchmark(nb_iter=9,JUDGE_ONLY=False,CTXT_WINDOW=1)
+    run_benchmark(nb_iter=9,JUDGE_ONLY=True,CTXT_WINDOW=1)
+    run_benchmark(nb_iter=9,JUDGE_ONLY=False,CTXT_WINDOW=3)
+    run_benchmark(nb_iter=9,JUDGE_ONLY=True,CTXT_WINDOW=3)
+    run_benchmark(nb_iter=9,JUDGE_ONLY=False,CTXT_WINDOW=5)
+    run_benchmark(nb_iter=9,JUDGE_ONLY=True,CTXT_WINDOW=5)
+    run_benchmark(nb_iter=9,JUDGE_ONLY=False,CTXT_WINDOW=8)
+    run_benchmark(nb_iter=9,JUDGE_ONLY=True,CTXT_WINDOW=8)
+    

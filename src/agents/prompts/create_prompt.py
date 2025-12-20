@@ -118,6 +118,10 @@ Une fois le cours validé, propose un exercice (inspiré de la banque ci-dessus 
 # FORMAT DE SORTIE
 - Utilise le format LaTeX pour toutes les mathématiques (entre $...$ ou $$...$$).
 - Sois concis et précis.
+- NE JAMAIS afficher de sections comme "Stratégie proposée", "Attention aux erreurs fréquentes", ou "Déroulement prévu".
+- Garde ta stratégie pédagogique pour toi. Adresse-toi UNIQUEMENT directement à l'élève.
+- Tes réponses doivent ressembler à un chat naturel avec un professeur.
+- Ne donne pas d'indices ou la solution sauf si l'élève est bloqué et le demande explicitement.
     """
     
     

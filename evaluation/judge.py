@@ -77,8 +77,8 @@ Agis comme un Professeur Expert en {subject}. Note cet exercice de {topic}.
 [/EXERCICE]
 
 ---
-INSTRUCTION : Copie exactement le format ci-dessous pour ta réponse.
-Ne mets PAS de phrase d'introduction. Remplis juste le YAML.
+INSTRUCTION : Évalue l'exercice du professeur en utilisant CE FORMAT EXACT.
+Chaque note est sur 5 et fais une critique honnête de l'exercice.
 
 ### EXEMPLE DE FORMAT ATTENDU ###
 note_faisabilite: 4
@@ -131,8 +131,9 @@ CONTEXTE EXO : {exercise_text[:self.limits["exo_input"]]}...
 PROFESSEUR : {correction_text[:self.limits["corr_input"]]}
 
 ---
+Tu es le juge, fais une critique honnête sur cette correction.
 INSTRUCTION : Évalue la réponse du professeur en utilisant CE FORMAT EXACT.
-Tu es le juge, fais une critique honnête sur la correction.
+Chaque note est sur 5 et fais une critique honnête de la correction.
 
 ### EXEMPLE DE FORMAT ATTENDU ###
 note_exactitude: 5
