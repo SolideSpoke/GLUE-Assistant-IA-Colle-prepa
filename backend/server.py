@@ -13,6 +13,7 @@ sys.path.append(agents_path)
 from orchestrator import Orchestrator
 from memory import Memory
 from models import User
+from llm_client import build_llm_from_config
 
 app = Flask(__name__)
 CORS(app) # Autorise Reflex à parler à Flask
@@ -26,11 +27,9 @@ with open(config_path, 'r') as f:
     config = yaml.safe_load(f)
 
 print("Connexion à LM Studio...")
-model_name = config.get('model', {}).get('name', "mistralai/ministral-3-3b") #
-
 # On tente d'initialiser le modèle
 try:
-    model = lms.llm(model_name)
+    model = build_llm_from_config(config)
 except Exception as e:
     print(f"⚠️ Erreur : LM Studio non détecté. Assurez-vous que le serveur local LM Studio est ON. Erreur : {e}")
     model = None
@@ -60,7 +59,7 @@ def chat():
     # Mise à jour de la spécialité de l'utilisateur
     orchestrator.user.level = specialite
     orchestrator.user.username = username
-    
+
     # Override reflexion mode in config
     if 'reflexion' not in config:
         config['reflexion'] = {}
@@ -78,7 +77,7 @@ def chat():
             return jsonify({"response": "Le serveur LM Studio n'est pas lancé. Impossible de répondre."})
 
         # On utilise l'orchestrateur pour générer la réponse
-        response_text = orchestrator.handle_message(final_message)
+        response_text = orchestrator.handle_message(user_message)
         
         return jsonify({"response": response_text})
 
