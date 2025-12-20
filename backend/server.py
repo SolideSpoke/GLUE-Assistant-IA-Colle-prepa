@@ -32,7 +32,7 @@ model_name = config.get('model', {}).get('name', "mistralai/ministral-3-3b") #
 try:
     model = lms.llm(model_name)
 except Exception as e:
-    print(f"⚠️ Erreur : LM Studio non détecté. Assurez-vous que le serveur local LM Studio est ON.")
+    print(f"⚠️ Erreur : LM Studio non détecté. Assurez-vous que le serveur local LM Studio est ON. Erreur : {e}")
     model = None
 
 db = Memory(db_path) #
@@ -61,10 +61,15 @@ def chat():
     orchestrator.user.level = specialite
     orchestrator.user.username = username
     
+    # Override reflexion mode in config
+    if 'reflexion' not in config:
+        config['reflexion'] = {}
+    config['reflexion']['enabled'] = mode_reflexion
+
     # Construction du message final (on peut injecter le mode réflexion ici)
     final_message = user_message
-    if mode_reflexion:
-        final_message = f"(Instruction : Réfléchis étape par étape) {user_message}"
+    # if mode_reflexion:
+    #     final_message = f"(Instruction : Réfléchis étape par étape) {user_message}"
 
     print(f"📩 Reçu du front : {user_message}")
 
