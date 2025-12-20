@@ -29,7 +29,7 @@ with open(config_path, 'r') as f:
 print("Connexion à LM Studio...")
 # On tente d'initialiser le modèle
 try:
-    model = build_llm_from_config(config)
+    model = lms.llm(config['model']['name'])
 except Exception as e:
     print(f"⚠️ Erreur : LM Studio non détecté. Assurez-vous que le serveur local LM Studio est ON. Erreur : {e}")
     model = None
