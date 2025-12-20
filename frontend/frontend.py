@@ -148,7 +148,9 @@ def loading_bubble():
 
 def chat_bubble(message: Message):
     return rx.box(
-        rx.markdown(message.text),
+        rx.markdown(
+            message.text,
+        ),
         background_color=rx.cond(message.is_user, rx.color("indigo", 9), rx.color("gray", 3)),
         color="white",
         padding_x="1em", padding_y="0.5em", border_radius="1em",
@@ -367,5 +369,10 @@ def index():
         landing_page()
     )
 
-app = rx.App(theme=rx.theme(appearance="dark", accent_color="indigo", radius="large"))
+app = rx.App(
+    theme=rx.theme(appearance="dark", accent_color="indigo", radius="large"),
+    stylesheets=[
+        "https://cdn.jsdelivr.net/npm/katex@0.16.0/dist/katex.min.css",
+    ],
+)
 app.add_page(index)
