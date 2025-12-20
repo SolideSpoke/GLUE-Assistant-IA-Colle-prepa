@@ -106,7 +106,7 @@ TA RÉPONSE (Remplis avec tes valeurs) :
                 total = faisa + niveau + clarte
 
             if total == 0:
-                print(f"\n🔴 [DEBUG EXO] Réponse brute :\n{raw_content}\n")
+                print(f"\n [DEBUG EXO] Réponse brute :\n{raw_content}\n")
 
             return {
                 "faisabilite": faisa,
@@ -157,7 +157,7 @@ TA RÉPONSE :
             if total == 0 and (exact + peda) > 0: total = exact + peda
 
             if total == 0:
-                print(f"\n🔴 [DEBUG CORRECTION] Réponse brute :\n{raw_content}\n")
+                print(f"\n [DEBUG CORRECTION] Réponse brute :\n{raw_content}\n")
 
             return {
                 "exactitude": exact,
@@ -199,7 +199,7 @@ TA RÉPONSE :
             total = self._extract_score_from_lines(lines, ["score", "total"], 10)
             
             if total == 0:
-                print(f"\n🔴 [DEBUG INDICE] Réponse brute :\n{raw_content}\n")
+                print(f"\n [DEBUG INDICE] Réponse brute :\n{raw_content}\n")
 
             return {
                 "score_total": total,

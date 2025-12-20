@@ -60,15 +60,15 @@ def run_benchmark(nb_iter=1, JUDGE_ONLY=False, CTXT_WINDOW=3):
         # A. Client pour le JUGE (On le track aussi pour avoir le coût total du benchmark)
         raw_juge_client = LMStudioClient(model_name=MODEL_JUGE_ID)
         model_juge = TrackedLLM(raw_juge_client, agent_name="Juge_System")
-        print(f"✅ Juge connecté et tracké.")
+        print(f" Juge connecté et tracké.")
 
         # B. Client pour l'AGENT (C'est lui qui simule ton appli réelle)
         raw_agent_client = LMStudioClient(model_name=MODEL_AGENT_ID)
         model_agent = TrackedLLM(raw_agent_client, agent_name="Orchestrator_System")
-        print(f"✅ Agent connecté et tracké.")
+        print(f" Agent connecté et tracké.")
         
     except Exception as e:
-        print(f"❌ ERREUR INITIALISATION MODÈLES : {e}")
+        print(f" ERREUR INITIALISATION MODÈLES : {e}")
         print("Astuce : Vérifie que LM Studio est bien lancé et que le serveur local est activé.")
         return
 
@@ -108,7 +108,7 @@ def run_benchmark(nb_iter=1, JUDGE_ONLY=False, CTXT_WINDOW=3):
             orchestrator.handle_message(f"Crée un exercice de {subj} sur {topic}", reflexion_mode=False)
             
             if not orchestrator.current_exercise:
-                print("⚠️ ECHEC : Pas d'exercice créé.")
+                print(" ECHEC : Pas d'exercice créé.")
                 continue
             exo_text = orchestrator.current_exercise['enonce']
             
@@ -141,7 +141,7 @@ def run_benchmark(nb_iter=1, JUDGE_ONLY=False, CTXT_WINDOW=3):
             moyenne = (score_exo_20 * POIDS_EXO) + (score_corr_20 * POIDS_CORR) + (score_hint_20 * POIDS_INDICE)
             is_success = moyenne >= SEUIL_SUCCES
             
-            print(f"   🏆 NOTE PÉDAGOGIQUE : {moyenne:.2f}/20")
+            print(f"    NOTE PÉDAGOGIQUE : {moyenne:.2f}/20")
 
             # Construction de la ligne de rapport (Qualité uniquement)
             row = {
@@ -163,7 +163,7 @@ def run_benchmark(nb_iter=1, JUDGE_ONLY=False, CTXT_WINDOW=3):
             results.append(row)
 
         except Exception as e:
-            print(f"⚠️ Erreur critique itération {i}: {e}")
+            print(f" Erreur critique itération {i}: {e}")
             continue
 
     # --- SAUVEGARDE DU RAPPORT QUALITÉ ---

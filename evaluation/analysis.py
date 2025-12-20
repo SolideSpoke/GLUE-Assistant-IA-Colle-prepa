@@ -17,27 +17,26 @@ def run_analysis():
     print(f">>> CHARGEMENT DES FICHIERS...")
     
     if not os.path.exists(FILE_REPORT):
-        print(f"❌ Erreur : Le fichier rapport est introuvable : {FILE_REPORT}")
+        print(f" Erreur : Le fichier rapport est introuvable : {FILE_REPORT}")
         return
     
     df_quality = pd.read_csv(FILE_REPORT)
     
     if 'scenario_id' not in df_quality.columns:
-        print("❌ Erreur : La colonne 'scenario_id' est absente du rapport qualité.")
+        print(" Erreur : La colonne 'scenario_id' est absente du rapport qualité.")
         return
         
     target_scenario_id = df_quality['scenario_id'].iloc[0]
-    print(f"✅ Rapport chargé. ID Scénario détecté : {target_scenario_id}")
-
+    print(f" Rapport chargé. ID Scénario détecté : {target_scenario_id}")
     if not os.path.exists(FILE_COSTS):
-        print(f"❌ Erreur : Le fichier costs.csv est introuvable : {FILE_COSTS}")
+        print(f" Erreur : Le fichier costs.csv est introuvable : {FILE_COSTS}")
         return
 
     df_all_costs = pd.read_csv(FILE_COSTS)
     df_costs = df_all_costs[df_all_costs['scenario_id'] == target_scenario_id].copy()
     
     if df_costs.empty:
-        print(f"⚠️ Attention : Aucune donnée technique trouvée pour l'ID {target_scenario_id}.")
+        print(f" Attention : Aucune donnée technique trouvée pour l'ID {target_scenario_id}.")
         return
 
     # ==========================================================================
@@ -66,7 +65,7 @@ def run_analysis():
     # 4. AFFICHAGE POUR TON RAPPORT
     # ==========================================================================
     print("\n" + "="*60)
-    print(f"📋 STATISTIQUES GLOBALES (Scénario de {nb_exercices} exercices)")
+    print(f" STATISTIQUES GLOBALES (Scénario de {nb_exercices} exercices)")
     print("="*60)
     print(f"Nombre total d’appels      : {nb_appels}")
     print(f"Tokens totaux consommés    : {tokens_totaux}")
