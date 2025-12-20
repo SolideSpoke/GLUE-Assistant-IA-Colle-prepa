@@ -1,4 +1,4 @@
-\documentclass[12pt,a4paper]{article}
+\documentclass[11pt,a4paper]{article}
 
 % === PACKAGES ===
 \usepackage[utf8]{inputenc}
@@ -159,6 +159,7 @@ L'orchestrateur est le point d'entrée principal. Il analyse l'intention de l'ut
 
 \subsubsection{CreateAgent}
 Agent spécialisé dans la génération d'exercices. Utilise le RAG (Retrieval-Augmented Generation) pour s'inspirer d'exercices existants et adapte la difficulté aux faiblesses de l'utilisateur.
+Les exercices qui servent au RAG ont été scrappé depuis le site \href{http://www.beos.prepas.org}{beos.prepas.org} et labelisé en matières et sujets. Le code de scrapping et l'analyse des données se trouvent dans les dossier \texttt{data/} et \texttt{analysis/}.
 
 \subsubsection{CorrectionAgent}
 Agent de correction qui :
@@ -187,8 +188,7 @@ Wrapper autour des clients LLM (LMStudio, Ollama, HuggingFace) qui :
 \subsection{Motif de Réflexion}
 
 \subsubsection{Rôle dans l'architecture}
-Le motif de réflexion garantit la cohérence entre l'exercice généré et sa correction. Au lieu de générer l'exercice puis la correction séparément, le mode réflexion les génère ensemble avec une boucle de révision.
-
+Le motif de réflexion vise à garantir la cohérence entre l’énoncé d’un exercice et sa correction. Concrètement, au lieu de générer d’abord l’énoncé puis la correction dans un second temps, le système produit les deux simultanément, puis vérifie leur adéquation à chaque itération. Si une incohérence est détectée, une nouvelle version de l’exercice et de sa correction est générée, jusqu’à obtenir un couple cohérent.
 \subsubsection{Implémentation}
 \begin{lstlisting}[language=Python, caption=Mode réflexion dans l'orchestrateur]
 def _create_exercise_reflexive(self, subject, topic, ctxt_window):
@@ -448,8 +448,13 @@ Taux de succès Judge (Note $\ge$ 15/20) & 66.67 \% \\
 \end{figure}
 
 \subsection{Comparaison des variantes architecturales}
-% TODO: Compléter après les tests comparatifs
-Pour identifier la configuration optimale, nous avons comparé plusieurs variantes du système selon deux axes : l'efficacité technique (coûts, latence) et la qualité des notes attribuées par le Juge.
+% Clarification sur les modes de correction
+Avant d'analyser les résultats, il est important de distinguer les deux principaux modes de correction évalués :
+\begin{itemize}
+    \item \textbf{Mode standard} (\texttt{judge\_only = false}) : l'agent va d'abord générer une correction de l'exercice, puis cette correction sera comparé à la reponse de l'étudiant par le module de jugement. Ce mode permet une correction plus détaillée et pédagogique, mais engendre un coût en tokens et en latence plus élevé.
+    \item \textbf{Mode juge seul} (\texttt{judge\_only = true}) : la correction est effectuée directement par le module de jugement, sans génération préalable d'une correction par l'agent. Ce mode est plus économique en termes de tokens et de temps, mais peut sacrifier la qualité pédagogique de la correction.
+\end{itemize}
+Cette distinction est essentielle pour interpréter les différences de performance et de qualité observées dans les résultats qui suivent.
 
 \subsubsection{Analyse de la Performance Technique}
 La Figure \ref{fig:comparaison_perf} compare la consommation de ressources entre la configuration de correction standard (\texttt{judge\_only=False}, notée "Judge OFF") et la configuration simplifiée reposant uniquement sur le juge (\texttt{judge\_only=True}, notée "Judge ON").
