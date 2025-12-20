@@ -49,8 +49,11 @@ class Orchestrator:
 
         if intent == "CREATE":
             params = intent_data.get("parameters", {})
-            subject = params.get("subject", "Mathématiques")
-            topic = params.get("topic", "Général")
+            subject = params.get("subject")
+            topic = params.get("topic", "")
+            
+            if not subject:
+                return "Erreur : veuillez préciser la matière (ex: Mathématiques, Physique, Chimie, Informatique)."
 
             if reflexion_mode:
                 exercise_text, correction_text = self._create_exercise_reflexive(subject, topic, ctxt_window)
@@ -186,11 +189,12 @@ Format de sortie JSON attendu :
 {{
     "intent": "CREATE" | "CORRECT" | "HINTS" | "CHIT_CHAT",
     "parameters": {{
-        "subject": "Mathématiques (défaut)",
+        "subject": "La matière demandée (Mathématiques, Physique, Chimie, Informatique)",
         "topic": "Le sujet demandé si précisé (ex: Algèbre, Séries...)"
     }}
 }}
 ```
+Note: subject est OBLIGATOIRE pour CREATE. Si non précisé, demande à l'utilisateur.
 Renvoie UNIQUEMENT le JSON.
 """
         response = self.model.respond(prompt)
@@ -206,3 +210,12 @@ Renvoie UNIQUEMENT le JSON.
         except json.JSONDecodeError:
             print(f"[Orchestrator] Failed to parse intent JSON: {content}")
         return {"intent": "CHIT_CHAT"}
+
+    def _create_exercise_reflexive(self, subject: str, topic: str, ctxt_window: int = None):
+        """
+        Generates an exercise with reflection/correction.
+        """
+        # Placeholder implementation as the logic was not provided.
+        # We fallback to standard creation.
+        exercise_text = self.create_agent.create_exercise(subject, topic, exercises_ctxt_window=ctxt_window)
+        return exercise_text, None
