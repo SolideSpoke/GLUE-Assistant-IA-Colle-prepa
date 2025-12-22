@@ -1,3 +1,9 @@
+# Auteurs
+- alexis.le-trung
+- aniss1.outaleb
+- khatir.youyou
+- yahya.ahachim
+---
 # GLUE - General Learning & Unified Education Platform
 
 Bienvenue dans la documentation de **GLUE**, une plateforme d'aide à la préparation aux colles/khôlles de classe préparatoire.
